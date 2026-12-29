@@ -12,9 +12,12 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NoteEditor } from "../../features/notes/NoteEditor";
 import { NoteListPanel } from "../../features/notes/NoteListPanel";
+import { CommandPaletteModal } from "../../features/search/CommandPaletteModal";
+import { SearchTabView } from "../../features/search/SearchTabView";
+import type { SearchResultItem } from "../../lib/search/vietnamese-search";
 import {
   ChapterModal,
   ConfirmSoftDeleteModal,
@@ -66,6 +69,8 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const pendingSemesterIdRef = useRef<string | null>(null);
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
@@ -90,12 +95,31 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const pendingOutboxCount = usePendingOutboxCount();
 
   useEffect(() => {
+    const handleGlobalKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleGlobalKey);
+    return () => window.removeEventListener("keydown", handleGlobalKey);
+  }, []);
+
+  useEffect(() => {
     if (semesters.length === 0) {
+      if (pendingSemesterIdRef.current) return;
       setSelectedSemesterId(null);
       setSelectedSubjectId(null);
       setSelectedChapterId(null);
       setSelectedNoteId(null);
       return;
+    }
+    if (pendingSemesterIdRef.current) {
+      if (semesters.some((s) => s.id === pendingSemesterIdRef.current)) {
+        pendingSemesterIdRef.current = null;
+      } else {
+        return;
+      }
     }
     if (!selectedSemesterId || !semesters.some((s) => s.id === selectedSemesterId)) {
       const preferred = semesters.find((s) => s.isCurrent) ?? semesters[0];
@@ -105,6 +129,20 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
       setSelectedNoteId(null);
     }
   }, [semesters, selectedSemesterId]);
+
+  function handleSelectSearchResult(item: SearchResultItem) {
+    if (item.semesterIsArchived && !showArchived) {
+      pendingSemesterIdRef.current = item.semesterId;
+      setShowArchived(true);
+    }
+    setSelectedSemesterId(item.semesterId);
+    setSelectedSubjectId(item.subjectId);
+    setSelectedChapterId(item.chapterId);
+    setSelectedNoteId(item.noteId);
+    setDesktopView("workspace");
+    setMobileTab("notes");
+    setSearchOpen(false);
+  }
 
   const activeSubjectEntry =
     tree?.find((entry) => entry.subject.id === selectedSubjectId) ?? null;
@@ -457,6 +495,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           >
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
               className="w-full h-9 px-3 rounded-[6px] flex items-center justify-between text-[13px] cursor-pointer"
               style={{
                 backgroundColor: "var(--bg-elevated)",
@@ -597,11 +636,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
                 description="Lịch nhắc ôn tập & deadline theo môn sẽ được kích hoạt ở Lát cắt 5 (S5)."
               />
             ) : mobileTab === "search" ? (
-              <EmptyState
-                icon={Search}
-                title="Tìm kiếm toàn văn offline"
-                description="Tìm nhanh tiếng Việt có/không dấu (< 100ms) sẽ được kích hoạt ở Lát cắt 4 (S4)."
-              />
+              <SearchTabView onSelectResult={handleSelectSearchResult} />
             ) : (
               <NoteListPanel
                 subject={activeSubjectEntry?.subject ?? null}
@@ -709,6 +744,12 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         onConfirm={async () => {
           if (deleteDialog) await deleteDialog.onConfirm();
         }}
+      />
+
+      <CommandPaletteModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onSelectResult={handleSelectSearchResult}
       />
     </div>
   );
