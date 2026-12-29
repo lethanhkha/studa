@@ -5,10 +5,17 @@ export interface ModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
+  maxWidthClass?: string;
   children: ReactNode;
 }
 
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  onClose,
+  maxWidthClass = "max-w-md",
+  children,
+}: ModalProps) {
   if (!open) return null;
 
   return (
@@ -20,7 +27,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       aria-label={title}
     >
       <div
-        className="w-full max-w-md rounded-[12px] p-5"
+        className={`w-full ${maxWidthClass} rounded-[12px] p-5`}
         style={{
           backgroundColor: "var(--bg-surface)",
           border: "1px solid var(--border-subtle)",

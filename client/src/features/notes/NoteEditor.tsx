@@ -9,8 +9,16 @@ import {
   LoaderCircle,
   Pin,
   Trash2,
+  X,
 } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  AttachmentPreviewModal,
+  type AttachmentPreviewState,
+} from "../attachments/AttachmentPreviewModal";
+import { AttachmentToolbarButton } from "../attachments/AttachmentToolbarButton";
+import { ImageCardNode } from "../attachments/ImageCardNode";
+import { PdfChipNode } from "../attachments/PdfChipNode";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Modal } from "../../components/ui/Modal";
@@ -98,6 +106,9 @@ function NoteEditorInner({
   const { saveStatus, scheduleSave, flushSave } = useNoteEditor(note.id);
   const [title, setTitle] = useState(note.title);
   const [mathDialog, setMathDialog] = useState<MathDialogState | null>(null);
+  const [previewAttachment, setPreviewAttachment] =
+    useState<AttachmentPreviewState | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const handleEditMath = useCallback((pos: number, latex: string, displayMode: boolean) => {
     setMathDialog({
@@ -107,11 +118,22 @@ function NoteEditorInner({
     });
   }, []);
 
+  const handlePreviewAttachment = useCallback(
+    (attachmentId: string, kind: "image" | "pdf", originalName: string) => {
+      setPreviewAttachment({ attachmentId, kind, originalName });
+    },
+    [],
+  );
+
   const editor = useEditor({
     extensions: createStudyEditorExtensions({
       placeholder:
         "Bắt đầu viết ghi chú... Dùng # cho tiêu đề, - [ ] cho checklist, $$...$$ cho công thức.",
       onEditMath: handleEditMath,
+      extraExtensions: [
+        ImageCardNode.configure({ onPreview: handlePreviewAttachment }),
+        PdfChipNode.configure({ onPreview: handlePreviewAttachment }),
+      ],
     }),
     content: note.contentJson as unknown as JSONContent,
     immediatelyRender: true,
@@ -335,13 +357,50 @@ function NoteEditorInner({
             <EditorToolbar
               editor={editor}
               onInsertLatex={openInsertMath}
-              extraActions={extraToolbarActions}
+              extraActions={
+                <>
+                  <AttachmentToolbarButton
+                    noteId={note.id}
+                    editor={editor}
+                    onError={(message) => setUploadError(message)}
+                  />
+                  {extraToolbarActions}
+                </>
+              }
             />
           </div>
+
+          {uploadError ? (
+            <div
+              role="alert"
+              className="mb-4 px-3 py-2 rounded-[6px] flex items-center justify-between gap-3 text-[13px]"
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                color: "var(--status-danger)",
+                border: "1px solid var(--status-danger)",
+              }}
+            >
+              <span>{uploadError}</span>
+              <button
+                type="button"
+                onClick={() => setUploadError(null)}
+                className="p-1 rounded-[4px] cursor-pointer shrink-0"
+                style={{ color: "var(--text-muted)" }}
+                aria-label="Đóng thông báo lỗi"
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+            </div>
+          ) : null}
 
           <EditorContent editor={editor} />
         </div>
       </div>
+
+      <AttachmentPreviewModal
+        preview={previewAttachment}
+        onClose={() => setPreviewAttachment(null)}
+      />
 
       {/* LaTeX insert/edit modal */}
       <Modal

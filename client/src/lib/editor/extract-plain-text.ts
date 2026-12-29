@@ -5,6 +5,8 @@ const BLOCK_NODE_TYPES = new Set([
   "taskItem",
   "codeBlock",
   "mathBlock",
+  "imageCard",
+  "pdfChip",
 ]);
 
 interface TipTapNodeLike {
@@ -43,6 +45,9 @@ function walk(node: unknown): string {
     }
     if (typeof attrs.alt === "string") {
       out += attrs.alt;
+    }
+    if ((type === "imageCard" || type === "pdfChip") && typeof attrs.originalName === "string") {
+      out += out ? ` ${attrs.originalName}` : attrs.originalName;
     }
   }
 

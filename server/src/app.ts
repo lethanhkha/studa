@@ -6,6 +6,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import type { AppConfig } from "./config/env.js";
 import type { StudaDb } from "./db/client.js";
 import { handleAppError, requestIdMiddleware } from "./middleware/error.js";
+import { createAttachmentsRouter } from "./routes/attachments.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createHealthRouter } from "./routes/health.js";
 
@@ -50,6 +51,13 @@ export function createApp(deps: AppDependencies) {
     createAuthRouter({
       db,
       isProduction: config.NODE_ENV === "production",
+    }),
+  );
+  app.route(
+    "/api/v1/attachments",
+    createAttachmentsRouter({
+      db,
+      uploadDir: config.UPLOAD_DIR,
     }),
   );
 
