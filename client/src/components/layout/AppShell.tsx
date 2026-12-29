@@ -15,8 +15,11 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NoteEditor } from "../../features/notes/NoteEditor";
 import { NoteListPanel } from "../../features/notes/NoteListPanel";
+import { RemindersView } from "../../features/reminders/RemindersView";
+import { useUpcomingReminderCount } from "../../features/reminders/useReminders";
 import { CommandPaletteModal } from "../../features/search/CommandPaletteModal";
 import { SearchTabView } from "../../features/search/SearchTabView";
+import { studaDb } from "../../lib/db/studa-db";
 import type { SearchResultItem } from "../../lib/search/vietnamese-search";
 import {
   ChapterModal,
@@ -93,6 +96,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const tree = useSubjectTree(selectedSemesterId);
   const trashItems = useTrashItems();
   const pendingOutboxCount = usePendingOutboxCount();
+  const { totalIncomplete: reminderCount, overdueCount } = useUpcomingReminderCount();
 
   useEffect(() => {
     const handleGlobalKey = (event: KeyboardEvent) => {
@@ -142,6 +146,25 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
     setDesktopView("workspace");
     setMobileTab("notes");
     setSearchOpen(false);
+  }
+
+  async function handleOpenNoteById(noteId: string) {
+    const note = await studaDb.notes.get(noteId);
+    if (!note || note.deletedAt) return;
+    const subject = await studaDb.subjects.get(note.subjectId);
+    if (!subject || subject.deletedAt) return;
+    const semester = await studaDb.semesters.get(subject.semesterId);
+    if (!semester || semester.deletedAt) return;
+    if (semester.isArchived && !showArchived) {
+      pendingSemesterIdRef.current = semester.id;
+      setShowArchived(true);
+    }
+    setSelectedSemesterId(semester.id);
+    setSelectedSubjectId(subject.id);
+    setSelectedChapterId(note.chapterId);
+    setSelectedNoteId(note.id);
+    setDesktopView("workspace");
+    setMobileTab("notes");
   }
 
   const activeSubjectEntry =
@@ -401,9 +424,12 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
               </span>
               <span
                 className="text-[11px] font-mono-num px-1.5 py-0.5 rounded-full"
-                style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  color: overdueCount > 0 ? "var(--status-danger)" : "var(--text-muted)",
+                }}
               >
-                0
+                {reminderCount}
               </span>
             </button>
             <button
@@ -555,11 +581,9 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
                 <TrashView items={trashItems} />
               </div>
             ) : desktopView === "deadlines" ? (
-              <EmptyState
-                icon={CalendarClock}
-                title="Deadline & Ôn tập theo môn"
-                description="Quản lý hạn nộp bài tập và thông báo nhắc ôn tập sẽ được kích hoạt ở Lát cắt 5 (S5)."
-              />
+              <div className="w-full h-full flex justify-center overflow-y-auto">
+                <RemindersView onOpenNote={(noteId) => void handleOpenNoteById(noteId)} />
+              </div>
             ) : desktopView === "settings" ? (
               <EmptyState
                 icon={Settings}
@@ -630,11 +654,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
             ) : mobileTab === "trash" ? (
               <TrashView items={trashItems} />
             ) : mobileTab === "deadlines" ? (
-              <EmptyState
-                icon={CalendarClock}
-                title="Chưa có deadline nào"
-                description="Lịch nhắc ôn tập & deadline theo môn sẽ được kích hoạt ở Lát cắt 5 (S5)."
-              />
+              <RemindersView onOpenNote={(noteId) => void handleOpenNoteById(noteId)} />
             ) : mobileTab === "search" ? (
               <SearchTabView onSelectResult={handleSelectSearchResult} />
             ) : (
@@ -679,7 +699,21 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
               className="flex flex-col items-center justify-center gap-1 min-w-[64px] min-h-[44px] text-[12px] font-medium cursor-pointer"
               style={{ color: active ? "var(--accent-primary)" : "var(--text-muted)" }}
             >
-              <Icon className="w-5 h-5" strokeWidth={1.5} />
+              <span className="relative">
+                <Icon className="w-5 h-5" strokeWidth={1.5} />
+                {id === "deadlines" && reminderCount > 0 ? (
+                  <span
+                    className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-mono-num flex items-center justify-center"
+                    style={{
+                      backgroundColor:
+                        overdueCount > 0 ? "var(--status-danger)" : "var(--accent-primary)",
+                      color: "#FFFFFF",
+                    }}
+                  >
+                    {reminderCount > 99 ? "99+" : reminderCount}
+                  </span>
+                ) : null}
+              </span>
               <span>{label}</span>
             </button>
           );
