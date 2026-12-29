@@ -15,6 +15,7 @@ coverage/
 
 # Database & backups
 *.sql
+!server/drizzle/*.sql
 *.dump
 *.tar.gz
 *.sqlite
