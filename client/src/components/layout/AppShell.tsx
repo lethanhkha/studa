@@ -12,7 +12,9 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { NoteEditor } from "../../features/notes/NoteEditor";
+import { NoteListPanel } from "../../features/notes/NoteListPanel";
 import {
   ChapterModal,
   ConfirmSoftDeleteModal,
@@ -40,6 +42,7 @@ import {
   updateSemester,
   updateSubject,
 } from "../../lib/repositories/hierarchy-repo";
+import { createNote } from "../../lib/repositories/note-repo";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
@@ -62,6 +65,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const [selectedSemesterId, setSelectedSemesterId] = useState<string | null>(null);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
@@ -79,7 +83,8 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
     onConfirm: () => Promise<void>;
   } | null>(null);
 
-  const semesters = useSemesters(showArchived) ?? [];
+  const semesterRows = useSemesters(showArchived);
+  const semesters = useMemo(() => semesterRows ?? [], [semesterRows]);
   const tree = useSubjectTree(selectedSemesterId);
   const trashItems = useTrashItems();
   const pendingOutboxCount = usePendingOutboxCount();
@@ -89,6 +94,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
       setSelectedSemesterId(null);
       setSelectedSubjectId(null);
       setSelectedChapterId(null);
+      setSelectedNoteId(null);
       return;
     }
     if (!selectedSemesterId || !semesters.some((s) => s.id === selectedSemesterId)) {
@@ -96,6 +102,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
       setSelectedSemesterId(preferred?.id ?? null);
       setSelectedSubjectId(null);
       setSelectedChapterId(null);
+      setSelectedNoteId(null);
     }
   }, [semesters, selectedSemesterId]);
 
@@ -116,6 +123,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         if (selectedSubjectId === subject.id) {
           setSelectedSubjectId(null);
           setSelectedChapterId(null);
+          setSelectedNoteId(null);
         }
       },
     });
@@ -130,97 +138,124 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         await softDeleteChapterCascade(chapter.id);
         if (selectedChapterId === chapter.id) {
           setSelectedChapterId(null);
+          setSelectedNoteId(null);
         }
       },
     });
   }
 
-  const hierarchyPanel = (
-    <>
-      <div className="mb-3">
-        <SemesterPicker
-          semesters={semesters}
-          selectedId={selectedSemesterId}
-          showArchived={showArchived}
-          onSelect={(id) => {
-            setSelectedSemesterId(id);
-            setSelectedSubjectId(null);
-            setSelectedChapterId(null);
-            setDesktopView("workspace");
-          }}
-          onToggleShowArchived={() => setShowArchived((prev) => !prev)}
-          onCreate={() => {
-            setEditingSemester(null);
-            setSemesterModalOpen(true);
-          }}
-          onToggleArchive={async (sem) => {
-            await updateSemester(sem.id, { isArchived: !sem.isArchived });
-          }}
-        />
-      </div>
+  async function handleCreateNote() {
+    if (!selectedSubjectId) return;
+    const created = await createNote({
+      subjectId: selectedSubjectId,
+      chapterId: selectedChapterId,
+    });
+    setSelectedNoteId(created.id);
+    setDesktopView("workspace");
+  }
 
-      <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
-        <span
-          className="text-[11px] font-semibold uppercase tracking-wider"
-          style={{ color: "var(--text-muted)" }}
-        >
-          Môn học
-        </span>
-        {selectedSemesterId ? (
-          <button
-            type="button"
-            onClick={() => {
-              setEditingSubject(null);
-              setSubjectModalOpen(true);
+  function renderHierarchyPanel(isMobile: boolean) {
+    return (
+      <>
+        <div className="mb-3">
+          <SemesterPicker
+            semesters={semesters}
+            selectedId={selectedSemesterId}
+            showArchived={showArchived}
+            onSelect={(id) => {
+              setSelectedSemesterId(id);
+              setSelectedSubjectId(null);
+              setSelectedChapterId(null);
+              setSelectedNoteId(null);
+              setDesktopView("workspace");
             }}
-            className="p-1 rounded-[6px] cursor-pointer"
-            style={{ color: "var(--text-muted)" }}
-            title="Thêm môn học"
-            aria-label="Thêm môn học"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-        ) : null}
-      </div>
+            onToggleShowArchived={() => setShowArchived((prev) => !prev)}
+            onCreate={() => {
+              setEditingSemester(null);
+              setSemesterModalOpen(true);
+            }}
+            onToggleArchive={async (sem) => {
+              await updateSemester(sem.id, { isArchived: !sem.isArchived });
+            }}
+          />
+        </div>
 
-      <SubjectTree
-        tree={tree}
-        hasSemester={Boolean(selectedSemesterId)}
-        selectedSubjectId={selectedSubjectId}
-        selectedChapterId={selectedChapterId}
-        onSelectSubject={(subjectId) => {
-          setSelectedSubjectId(subjectId);
-          setSelectedChapterId(null);
-          setDesktopView("workspace");
-        }}
-        onSelectChapter={(subjectId, chapterId) => {
-          setSelectedSubjectId(subjectId);
-          setSelectedChapterId(chapterId);
-          setDesktopView("workspace");
-        }}
-        onCreateSubject={() => {
-          setEditingSubject(null);
-          setSubjectModalOpen(true);
-        }}
-        onEditSubject={(subject) => {
-          setEditingSubject(subject);
-          setSubjectModalOpen(true);
-        }}
-        onDeleteSubject={requestDeleteSubject}
-        onCreateChapter={(subjectId) => {
-          setChapterParentSubjectId(subjectId);
-          setEditingChapter(null);
-          setChapterModalOpen(true);
-        }}
-        onEditChapter={(chapter) => {
-          setChapterParentSubjectId(chapter.subjectId);
-          setEditingChapter(chapter);
-          setChapterModalOpen(true);
-        }}
-        onDeleteChapter={requestDeleteChapter}
-      />
-    </>
-  );
+        <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
+          <span
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Môn học
+          </span>
+          {selectedSemesterId ? (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingSubject(null);
+                setSubjectModalOpen(true);
+              }}
+              className="p-1 rounded-[6px] cursor-pointer"
+              style={{ color: "var(--text-muted)" }}
+              title="Thêm môn học"
+              aria-label="Thêm môn học"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+          ) : null}
+        </div>
+
+        <SubjectTree
+          tree={tree}
+          hasSemester={Boolean(selectedSemesterId)}
+          selectedSubjectId={selectedSubjectId}
+          selectedChapterId={selectedChapterId}
+          onSelectSubject={(subjectId) => {
+            setSelectedSubjectId(subjectId);
+            setSelectedChapterId(null);
+            setSelectedNoteId(null);
+            setDesktopView("workspace");
+            if (isMobile) {
+              setMobileTab("notes");
+            }
+          }}
+          onSelectChapter={(subjectId, chapterId) => {
+            setSelectedSubjectId(subjectId);
+            setSelectedChapterId(chapterId);
+            setSelectedNoteId(null);
+            setDesktopView("workspace");
+            if (isMobile) {
+              setMobileTab("notes");
+            }
+          }}
+          onCreateSubject={() => {
+            setEditingSubject(null);
+            setSubjectModalOpen(true);
+          }}
+          onEditSubject={(subject) => {
+            setEditingSubject(subject);
+            setSubjectModalOpen(true);
+          }}
+          onDeleteSubject={requestDeleteSubject}
+          onCreateChapter={(subjectId) => {
+            setChapterParentSubjectId(subjectId);
+            setEditingChapter(null);
+            setChapterModalOpen(true);
+          }}
+          onEditChapter={(chapter) => {
+            setChapterParentSubjectId(chapter.subjectId);
+            setEditingChapter(chapter);
+            setChapterModalOpen(true);
+          }}
+          onDeleteChapter={requestDeleteChapter}
+        />
+      </>
+    );
+  }
+
+  const desktopNoteActive =
+    desktopView === "workspace" && selectedNoteId !== null && activeSubjectEntry !== null;
+  const mobileNoteActive =
+    mobileTab === "notes" && selectedNoteId !== null && activeSubjectEntry !== null;
 
   return (
     <div
@@ -306,7 +341,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 flex flex-col">
-          {hierarchyPanel}
+          {renderHierarchyPanel(false)}
 
           <div className="mt-5 flex flex-col gap-1">
             <button
@@ -437,107 +472,150 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto flex items-center justify-center">
-            <EmptyState
-              icon={FileText}
-              title={
-                activeChapter
-                  ? activeChapter.title
-                  : activeSubjectEntry
-                    ? activeSubjectEntry.subject.name
-                    : "Chưa có ghi chú"
-              }
-              description="Trình soạn thảo ghi chú TipTap (Markdown, LaTeX, code block) sẽ được kích hoạt ở Lát cắt 2 (S2)."
-            />
-          </div>
+          <NoteListPanel
+            subject={activeSubjectEntry?.subject ?? null}
+            chapter={activeChapter}
+            chapters={activeSubjectEntry?.chapters ?? []}
+            selectedNoteId={selectedNoteId}
+            onSelectNote={(noteId) => setSelectedNoteId(noteId)}
+            onCreateNote={() => {
+              void handleCreateNote();
+            }}
+          />
         </section>
       ) : null}
 
       {/* Main Content Area */}
       <main
-        className="flex-1 h-full overflow-y-auto flex flex-col"
+        className="flex-1 min-w-0 h-full overflow-hidden flex flex-col"
         style={{ backgroundColor: "var(--bg-surface)" }}
       >
+        {/* Note editor (shared desktop/mobile instance) */}
+        {(desktopNoteActive || mobileNoteActive) && selectedNoteId && activeSubjectEntry ? (
+          <div
+            className={`${mobileNoteActive ? "flex" : "hidden"} ${
+              desktopNoteActive ? "md:flex" : "md:hidden"
+            } flex-1 min-h-0 flex-col`}
+          >
+            <NoteEditor
+              key={selectedNoteId}
+              noteId={selectedNoteId}
+              subjectName={activeSubjectEntry.subject.name}
+              chapters={activeSubjectEntry.chapters}
+              onBack={() => setSelectedNoteId(null)}
+              onDeleted={() => setSelectedNoteId(null)}
+            />
+          </div>
+        ) : null}
+
         {/* Desktop Views */}
-        <div className="hidden md:flex flex-1 flex-col items-center justify-center">
-          {desktopView === "trash" ? (
-            <div className="w-full h-full flex justify-center overflow-y-auto">
-              <TrashView items={trashItems} />
-            </div>
-          ) : desktopView === "deadlines" ? (
-            <EmptyState
-              icon={CalendarClock}
-              title="Deadline & Ôn tập theo môn"
-              description="Quản lý hạn nộp bài tập và thông báo nhắc ôn tập sẽ được kích hoạt ở Lát cắt 5 (S5)."
-            />
-          ) : desktopView === "settings" ? (
-            <EmptyState
-              icon={Settings}
-              title="Cài đặt Studa"
-              description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác.`}
-              action={
-                <Button variant="secondary" onClick={onToggleTheme}>
-                  Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
-                </Button>
-              }
-            />
-          ) : (
-            <EmptyState
-              icon={BookOpen}
-              title={
-                activeSubjectEntry
-                  ? `${activeSubjectEntry.subject.name}${activeChapter ? ` / ${activeChapter.title}` : ""}`
-                  : "Cây học tập offline-first đã sẵn sàng"
-              }
-              description={
-                selectedSemesterId
-                  ? "Chọn hoặc thêm môn học/chương ở cột bên trái. Trình soạn thảo TipTap sẽ được gắn vào ngay ở Lát cắt 2 (S2)."
-                  : "Bắt đầu bằng việc tạo học kỳ đầu tiên (ví dụ: HK1 2026-2027)."
-              }
-              action={
-                !selectedSemesterId ? (
+        {!desktopNoteActive ? (
+          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto">
+            {desktopView === "trash" ? (
+              <div className="w-full h-full flex justify-center overflow-y-auto">
+                <TrashView items={trashItems} />
+              </div>
+            ) : desktopView === "deadlines" ? (
+              <EmptyState
+                icon={CalendarClock}
+                title="Deadline & Ôn tập theo môn"
+                description="Quản lý hạn nộp bài tập và thông báo nhắc ôn tập sẽ được kích hoạt ở Lát cắt 5 (S5)."
+              />
+            ) : desktopView === "settings" ? (
+              <EmptyState
+                icon={Settings}
+                title="Cài đặt Studa"
+                description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác.`}
+                action={
+                  <Button variant="secondary" onClick={onToggleTheme}>
+                    Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
+                  </Button>
+                }
+              />
+            ) : activeSubjectEntry ? (
+              <EmptyState
+                icon={FileText}
+                title={activeChapter ? activeChapter.title : activeSubjectEntry.subject.name}
+                description="Chọn một ghi chú trong danh sách bên trái hoặc tạo ghi chú mới để bắt đầu học."
+                action={
                   <Button
                     variant="primary"
                     onClick={() => {
-                      setEditingSemester(null);
-                      setSemesterModalOpen(true);
+                      void handleCreateNote();
                     }}
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    Tạo học kỳ đầu tiên
+                    Tạo ghi chú mới
                   </Button>
-                ) : undefined
-              }
-            />
-          )}
-        </div>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={BookOpen}
+                title="Cây học tập offline-first đã sẵn sàng"
+                description={
+                  selectedSemesterId
+                    ? "Chọn hoặc thêm môn học/chương ở cột bên trái để bắt đầu ghi chú."
+                    : "Bắt đầu bằng việc tạo học kỳ đầu tiên (ví dụ: HK1 2026-2027)."
+                }
+                action={
+                  !selectedSemesterId ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        setEditingSemester(null);
+                        setSemesterModalOpen(true);
+                      }}
+                    >
+                      <Plus className="w-4 h-4" strokeWidth={1.5} />
+                      Tạo học kỳ đầu tiên
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )}
+          </div>
+        ) : null}
 
         {/* Mobile Tab Views */}
-        <div className="flex md:hidden flex-1 flex-col p-4 overflow-y-auto">
-          {mobileTab === "subjects" ? (
-            hierarchyPanel
-          ) : mobileTab === "trash" ? (
-            <TrashView items={trashItems} />
-          ) : mobileTab === "deadlines" ? (
-            <EmptyState
-              icon={CalendarClock}
-              title="Chưa có deadline nào"
-              description="Lịch nhắc ôn tập & deadline theo môn sẽ được kích hoạt ở Lát cắt 5 (S5)."
-            />
-          ) : mobileTab === "search" ? (
-            <EmptyState
-              icon={Search}
-              title="Tìm kiếm toàn văn offline"
-              description="Tìm nhanh tiếng Việt có/không dấu (< 100ms) sẽ được kích hoạt ở Lát cắt 4 (S4)."
-            />
-          ) : (
-            <EmptyState
-              icon={FileText}
-              title="Ghi chú học tập"
-              description="Chọn môn học ở tab Môn học. Trình soạn thảo TipTap sẽ được kích hoạt ở Lát cắt 2 (S2)."
-            />
-          )}
-        </div>
+        {!mobileNoteActive ? (
+          <div
+            className={
+              mobileTab === "notes"
+                ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden"
+                : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto"
+            }
+          >
+            {mobileTab === "subjects" ? (
+              renderHierarchyPanel(true)
+            ) : mobileTab === "trash" ? (
+              <TrashView items={trashItems} />
+            ) : mobileTab === "deadlines" ? (
+              <EmptyState
+                icon={CalendarClock}
+                title="Chưa có deadline nào"
+                description="Lịch nhắc ôn tập & deadline theo môn sẽ được kích hoạt ở Lát cắt 5 (S5)."
+              />
+            ) : mobileTab === "search" ? (
+              <EmptyState
+                icon={Search}
+                title="Tìm kiếm toàn văn offline"
+                description="Tìm nhanh tiếng Việt có/không dấu (< 100ms) sẽ được kích hoạt ở Lát cắt 4 (S4)."
+              />
+            ) : (
+              <NoteListPanel
+                subject={activeSubjectEntry?.subject ?? null}
+                chapter={activeChapter}
+                chapters={activeSubjectEntry?.chapters ?? []}
+                selectedNoteId={selectedNoteId}
+                onSelectNote={(noteId) => setSelectedNoteId(noteId)}
+                onCreateNote={() => {
+                  void handleCreateNote();
+                }}
+              />
+            )}
+          </div>
+        ) : null}
       </main>
 
       {/* Mobile Bottom Navigation */}

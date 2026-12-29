@@ -1,0 +1,110 @@
+import type { Chapter, Subject } from "@studa/shared";
+import { FileText, FolderOpen, Plus } from "lucide-react";
+import { Button } from "../../components/ui/Button";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { NoteCard } from "./NoteCard";
+import { useNotesList } from "./useNotes";
+
+export interface NoteListPanelProps {
+  subject: Subject | null;
+  chapter: Chapter | null;
+  chapters?: Chapter[];
+  selectedNoteId: string | null;
+  onSelectNote: (noteId: string) => void;
+  onCreateNote: () => void;
+}
+
+export function NoteListPanel({
+  subject,
+  chapter,
+  chapters = [],
+  selectedNoteId,
+  onSelectNote,
+  onCreateNote,
+}: NoteListPanelProps) {
+  const notes = useNotesList(subject?.id ?? null, chapter?.id ?? null);
+  const chapterTitleMap = new Map(chapters.map((item) => [item.id, item.title]));
+
+  const heading = chapter?.title ?? subject?.name ?? "Chưa chọn môn học";
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div
+        className="px-4 pt-4 pb-3 flex items-start justify-between gap-2 shrink-0"
+        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      >
+        <div className="min-w-0">
+          <div
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Ghi chú
+          </div>
+          <h2
+            className="text-[14px] font-semibold truncate mt-0.5"
+            style={{ color: "var(--text-primary)" }}
+            title={heading}
+          >
+            {heading}
+          </h2>
+        </div>
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={!subject}
+          onClick={onCreateNote}
+          aria-label="Tạo ghi chú mới"
+          className="shrink-0"
+        >
+          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+          Ghi chú mới
+        </Button>
+      </div>
+
+      {!subject ? (
+        <div className="flex-1 flex items-center justify-center">
+          <EmptyState
+            icon={FolderOpen}
+            title="Chưa chọn môn học"
+            description="Chọn một môn học hoặc chương ở cây bên trái để xem danh sách ghi chú."
+          />
+        </div>
+      ) : notes === undefined ? (
+        <div className="p-3 flex flex-col gap-2" aria-label="Đang tải danh sách ghi chú">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      ) : notes.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center">
+          <EmptyState
+            icon={FileText}
+            title={chapter ? "Chương này chưa có ghi chú" : "Môn học này chưa có ghi chú"}
+            description="Bắt đầu ghi lại kiến thức bằng tiêu đề, checklist, code block hoặc công thức LaTeX."
+            action={
+              <Button size="sm" variant="primary" onClick={onCreateNote}>
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Tạo ghi chú mới
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-2">
+          {notes.map((note) => (
+            <NoteCard
+              key={note.id}
+              note={note}
+              selected={note.id === selectedNoteId}
+              chapterTitle={
+                chapter ? null : note.chapterId ? chapterTitleMap.get(note.chapterId) : null
+              }
+              onSelect={onSelectNote}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
