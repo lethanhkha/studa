@@ -1,4 +1,4 @@
-import type { Chapter, Semester, Subject } from "@studa/shared";
+import type { Chapter, Semester, Subject, SyncStatus } from "@studa/shared";
 import {
   BookOpen,
   CalendarClock,
@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ReLoginModal } from "../../features/auth/ReLoginModal";
 import { NoteEditor } from "../../features/notes/NoteEditor";
 import { NoteListPanel } from "../../features/notes/NoteListPanel";
 import { RemindersView } from "../../features/reminders/RemindersView";
@@ -49,6 +50,7 @@ import {
   updateSubject,
 } from "../../lib/repositories/hierarchy-repo";
 import { createNote } from "../../lib/repositories/note-repo";
+import { runSyncCycle } from "../../lib/sync/sync-engine";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
@@ -73,6 +75,8 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [reLoginOpen, setReLoginOpen] = useState(false);
+  const [remoteSyncStatus, setRemoteSyncStatus] = useState<SyncStatus>("synced");
   const pendingSemesterIdRef = useRef<string | null>(null);
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
@@ -172,7 +176,28 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
   const activeChapter =
     activeSubjectEntry?.chapters.find((ch) => ch.id === selectedChapterId) ?? null;
 
-  const syncStatus = pendingOutboxCount > 0 ? "offline" : "synced";
+  const syncStatus: SyncStatus =
+    remoteSyncStatus === "auth_required" ||
+    remoteSyncStatus === "syncing" ||
+    remoteSyncStatus === "conflict"
+      ? remoteSyncStatus
+      : pendingOutboxCount > 0
+        ? "offline"
+        : remoteSyncStatus;
+
+  async function triggerSync() {
+    setRemoteSyncStatus("syncing");
+    const result = await runSyncCycle();
+    setRemoteSyncStatus(result.status);
+  }
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void runSyncCycle().then((result) => setRemoteSyncStatus(result.status));
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, []);
 
   async function requestDeleteSubject(subject: Subject) {
     const counts = await getSubjectImpactCounts(subject.id);
@@ -340,7 +365,20 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           <span className="text-[16px] font-bold tracking-tight">Studa</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+          <button
+            type="button"
+            onClick={() => {
+              if (syncStatus === "auth_required") {
+                setReLoginOpen(true);
+              } else {
+                void triggerSync();
+              }
+            }}
+            className="cursor-pointer bg-transparent border-0 p-0"
+            aria-label="Đồng bộ dữ liệu"
+          >
+            <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+          </button>
           <button
             type="button"
             onClick={() => setMobileTab("trash")}
@@ -484,7 +522,20 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           className="p-3 flex flex-col gap-2"
           style={{ borderTop: "1px solid var(--border-subtle)" }}
         >
-          <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+          <button
+            type="button"
+            onClick={() => {
+              if (syncStatus === "auth_required") {
+                setReLoginOpen(true);
+              } else {
+                void triggerSync();
+              }
+            }}
+            className="cursor-pointer bg-transparent border-0 p-0"
+            aria-label="Đồng bộ dữ liệu"
+          >
+            <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+          </button>
           <div className="flex items-center justify-between gap-2 px-1">
             <span
               className="text-[12px] truncate"
@@ -567,6 +618,9 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
               noteId={selectedNoteId}
               subjectName={activeSubjectEntry.subject.name}
               chapters={activeSubjectEntry.chapters}
+              onOpenConflictSource={(sourceId) => {
+                void handleOpenNoteById(sourceId);
+              }}
               onBack={() => setSelectedNoteId(null)}
               onDeleted={() => setSelectedNoteId(null)}
             />
@@ -784,6 +838,15 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         onSelectResult={handleSelectSearchResult}
+      />
+
+      <ReLoginModal
+        open={reLoginOpen}
+        defaultEmail={userEmail}
+        onClose={() => setReLoginOpen(false)}
+        onSuccess={async () => {
+          await triggerSync();
+        }}
       />
     </div>
   );

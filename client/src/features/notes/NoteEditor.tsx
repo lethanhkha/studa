@@ -30,6 +30,7 @@ import {
   toggleNotePin,
   updateNote,
 } from "../../lib/repositories/note-repo";
+import { ConflictBanner } from "./ConflictBanner";
 import { EditorToolbar, type MathMode } from "./EditorToolbar";
 import { TagInput } from "./TagInput";
 import { useNoteById, useNoteEditor } from "./useNotes";
@@ -40,6 +41,7 @@ export interface NoteEditorProps {
   chapters: Chapter[];
   onBack?: () => void;
   onDeleted?: () => void;
+  onOpenConflictSource?: (noteId: string) => void;
   extraToolbarActions?: ReactNode;
 }
 
@@ -101,6 +103,7 @@ function NoteEditorInner({
   chapters,
   onBack,
   onDeleted,
+  onOpenConflictSource,
   extraToolbarActions,
 }: NoteEditorProps & { note: Note }) {
   const { saveStatus, scheduleSave, flushSave } = useNoteEditor(note.id);
@@ -333,6 +336,18 @@ function NoteEditorInner({
       {/* Editor body */}
       <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="studa-editor w-full max-w-[720px] mx-auto px-4 md:px-0 py-5 flex flex-col">
+          {note.isConflictCopy ? (
+            <ConflictBanner
+              conflictSourceId={note.conflictSourceId}
+              onOpenOriginal={onOpenConflictSource}
+              onDismissToTrash={() => {
+                void softDeleteNote(note.id).then(() => {
+                  onDeleted?.();
+                });
+              }}
+            />
+          ) : null}
+
           <input
             type="text"
             value={title}

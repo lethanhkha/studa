@@ -9,6 +9,7 @@ import { handleAppError, requestIdMiddleware } from "./middleware/error.js";
 import { createAttachmentsRouter } from "./routes/attachments.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createHealthRouter } from "./routes/health.js";
+import { createSyncRouter } from "./routes/sync.js";
 
 import type { AppEnv } from "./types.js";
 
@@ -60,6 +61,7 @@ export function createApp(deps: AppDependencies) {
       uploadDir: config.UPLOAD_DIR,
     }),
   );
+  app.route("/api/v1/sync", createSyncRouter({ db }));
 
   app.all("/api/*", (c) =>
     c.json(

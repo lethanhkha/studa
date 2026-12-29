@@ -1,0 +1,11 @@
+node_modules
+dist
+*/dist
+.git
+.env
+.env.*
+*.log
+tmp-uploads
+tmp-sync-uploads
+android
+docs
