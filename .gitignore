@@ -1,0 +1,37 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies & builds
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Database & backups
+*.sql
+*.dump
+*.tar.gz
+*.sqlite
+*.db
+
+# Android / Capacitor artifacts & signing keys
+android/app/build/
+android/.gradle/
+android/local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+
+# OS & IDE temp
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
