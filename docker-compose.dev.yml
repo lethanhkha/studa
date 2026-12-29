@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: studa_db
+      POSTGRES_USER: studa_dev
+      POSTGRES_PASSWORD: studa_dev_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - studa_pg_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studa_dev -d studa_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  studa_pg_dev:

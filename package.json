@@ -1,0 +1,29 @@
+{
+  "name": "studa",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @studa/server",
+    "dev:client": "npm run dev -w @studa/client",
+    "build": "npm run build -w @studa/shared && npm run build -w @studa/server && npm run build -w @studa/client",
+    "typecheck": "npm run typecheck -w @studa/shared && npm run typecheck -w @studa/server && npm run typecheck -w @studa/client",
+    "lint": "eslint shared/src server/src client/src",
+    "test": "npm run test -w @studa/server",
+    "db:generate": "npm run db:generate -w @studa/server",
+    "db:migrate": "npm run db:migrate -w @studa/server",
+    "db:seed": "npm run db:seed -w @studa/server"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "eslint": "^9.21.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.0"
+  }
+}
