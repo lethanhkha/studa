@@ -13,7 +13,7 @@
     "build": "npm run build -w @studa/shared && npm run build -w @studa/server && npm run build -w @studa/client",
     "typecheck": "npm run typecheck -w @studa/shared && npm run typecheck -w @studa/server && npm run typecheck -w @studa/client",
     "lint": "eslint shared/src server/src client/src",
-    "test": "npm run test -w @studa/server",
+    "test": "npm run test -w @studa/server && npm run test -w @studa/client",
     "db:generate": "npm run db:generate -w @studa/server",
     "db:migrate": "npm run db:migrate -w @studa/server",
     "db:seed": "npm run db:seed -w @studa/server"

@@ -1,3 +1,4 @@
+import type { Chapter, Semester, Subject } from "@studa/shared";
 import {
   BookOpen,
   CalendarClock,
@@ -11,12 +12,40 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  ChapterModal,
+  ConfirmSoftDeleteModal,
+  SemesterModal,
+  SubjectModal,
+} from "../../features/tree/HierarchyModals";
+import { SemesterPicker } from "../../features/tree/SemesterPicker";
+import { SubjectTree } from "../../features/tree/SubjectTree";
+import {
+  usePendingOutboxCount,
+  useSemesters,
+  useSubjectTree,
+  useTrashItems,
+} from "../../features/tree/useHierarchy";
+import { TrashView } from "../../features/trash/TrashView";
+import {
+  createChapter,
+  createSemester,
+  createSubject,
+  getChapterImpactCounts,
+  getSubjectImpactCounts,
+  softDeleteChapterCascade,
+  softDeleteSubjectCascade,
+  updateChapter,
+  updateSemester,
+  updateSubject,
+} from "../../lib/repositories/hierarchy-repo";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
 
-type MobileTab = "subjects" | "notes" | "deadlines" | "search";
+type MobileTab = "subjects" | "notes" | "deadlines" | "search" | "trash";
+type DesktopView = "workspace" | "trash" | "deadlines" | "settings";
 
 export interface AppShellProps {
   userEmail: string;
@@ -26,7 +55,172 @@ export interface AppShellProps {
 }
 
 export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShellProps) {
-  const [mobileTab, setMobileTab] = useState<MobileTab>("notes");
+  const [mobileTab, setMobileTab] = useState<MobileTab>("subjects");
+  const [desktopView, setDesktopView] = useState<DesktopView>("workspace");
+  const [showArchived, setShowArchived] = useState(false);
+
+  const [selectedSemesterId, setSelectedSemesterId] = useState<string | null>(null);
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
+  const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+
+  const [semesterModalOpen, setSemesterModalOpen] = useState(false);
+  const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
+
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+
+  const [chapterModalOpen, setChapterModalOpen] = useState(false);
+  const [chapterParentSubjectId, setChapterParentSubjectId] = useState<string | null>(null);
+  const [editingChapter, setEditingChapter] = useState<Chapter | null>(null);
+
+  const [deleteDialog, setDeleteDialog] = useState<{
+    title: string;
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+
+  const semesters = useSemesters(showArchived) ?? [];
+  const tree = useSubjectTree(selectedSemesterId);
+  const trashItems = useTrashItems();
+  const pendingOutboxCount = usePendingOutboxCount();
+
+  useEffect(() => {
+    if (semesters.length === 0) {
+      setSelectedSemesterId(null);
+      setSelectedSubjectId(null);
+      setSelectedChapterId(null);
+      return;
+    }
+    if (!selectedSemesterId || !semesters.some((s) => s.id === selectedSemesterId)) {
+      const preferred = semesters.find((s) => s.isCurrent) ?? semesters[0];
+      setSelectedSemesterId(preferred?.id ?? null);
+      setSelectedSubjectId(null);
+      setSelectedChapterId(null);
+    }
+  }, [semesters, selectedSemesterId]);
+
+  const activeSubjectEntry =
+    tree?.find((entry) => entry.subject.id === selectedSubjectId) ?? null;
+  const activeChapter =
+    activeSubjectEntry?.chapters.find((ch) => ch.id === selectedChapterId) ?? null;
+
+  const syncStatus = pendingOutboxCount > 0 ? "offline" : "synced";
+
+  async function requestDeleteSubject(subject: Subject) {
+    const counts = await getSubjectImpactCounts(subject.id);
+    setDeleteDialog({
+      title: `Chuyển "${subject.name}" vào Thùng rác?`,
+      message: `Môn học này cùng ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
+      onConfirm: async () => {
+        await softDeleteSubjectCascade(subject.id);
+        if (selectedSubjectId === subject.id) {
+          setSelectedSubjectId(null);
+          setSelectedChapterId(null);
+        }
+      },
+    });
+  }
+
+  async function requestDeleteChapter(chapter: Chapter) {
+    const counts = await getChapterImpactCounts(chapter.id);
+    setDeleteDialog({
+      title: `Chuyển "${chapter.title}" vào Thùng rác?`,
+      message: `Chương này cùng ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
+      onConfirm: async () => {
+        await softDeleteChapterCascade(chapter.id);
+        if (selectedChapterId === chapter.id) {
+          setSelectedChapterId(null);
+        }
+      },
+    });
+  }
+
+  const hierarchyPanel = (
+    <>
+      <div className="mb-3">
+        <SemesterPicker
+          semesters={semesters}
+          selectedId={selectedSemesterId}
+          showArchived={showArchived}
+          onSelect={(id) => {
+            setSelectedSemesterId(id);
+            setSelectedSubjectId(null);
+            setSelectedChapterId(null);
+            setDesktopView("workspace");
+          }}
+          onToggleShowArchived={() => setShowArchived((prev) => !prev)}
+          onCreate={() => {
+            setEditingSemester(null);
+            setSemesterModalOpen(true);
+          }}
+          onToggleArchive={async (sem) => {
+            await updateSemester(sem.id, { isArchived: !sem.isArchived });
+          }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
+        <span
+          className="text-[11px] font-semibold uppercase tracking-wider"
+          style={{ color: "var(--text-muted)" }}
+        >
+          Môn học
+        </span>
+        {selectedSemesterId ? (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingSubject(null);
+              setSubjectModalOpen(true);
+            }}
+            className="p-1 rounded-[6px] cursor-pointer"
+            style={{ color: "var(--text-muted)" }}
+            title="Thêm môn học"
+            aria-label="Thêm môn học"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </button>
+        ) : null}
+      </div>
+
+      <SubjectTree
+        tree={tree}
+        hasSemester={Boolean(selectedSemesterId)}
+        selectedSubjectId={selectedSubjectId}
+        selectedChapterId={selectedChapterId}
+        onSelectSubject={(subjectId) => {
+          setSelectedSubjectId(subjectId);
+          setSelectedChapterId(null);
+          setDesktopView("workspace");
+        }}
+        onSelectChapter={(subjectId, chapterId) => {
+          setSelectedSubjectId(subjectId);
+          setSelectedChapterId(chapterId);
+          setDesktopView("workspace");
+        }}
+        onCreateSubject={() => {
+          setEditingSubject(null);
+          setSubjectModalOpen(true);
+        }}
+        onEditSubject={(subject) => {
+          setEditingSubject(subject);
+          setSubjectModalOpen(true);
+        }}
+        onDeleteSubject={requestDeleteSubject}
+        onCreateChapter={(subjectId) => {
+          setChapterParentSubjectId(subjectId);
+          setEditingChapter(null);
+          setChapterModalOpen(true);
+        }}
+        onEditChapter={(chapter) => {
+          setChapterParentSubjectId(chapter.subjectId);
+          setEditingChapter(chapter);
+          setChapterModalOpen(true);
+        }}
+        onDeleteChapter={requestDeleteChapter}
+      />
+    </>
+  );
 
   return (
     <div
@@ -49,8 +243,20 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           />
           <span className="text-[16px] font-bold tracking-tight">Studa</span>
         </div>
-        <div className="flex items-center gap-2">
-          <SyncPill status="synced" />
+        <div className="flex items-center gap-1.5">
+          <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+          <button
+            type="button"
+            onClick={() => setMobileTab("trash")}
+            className="w-9 h-9 flex items-center justify-center rounded-[6px] cursor-pointer"
+            style={{
+              color:
+                mobileTab === "trash" ? "var(--accent-primary)" : "var(--text-secondary)",
+            }}
+            aria-label="Mở thùng rác"
+          >
+            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+          </button>
           <button
             type="button"
             onClick={onToggleTheme}
@@ -69,7 +275,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
 
       {/* Desktop Left Sidebar */}
       <aside
-        className="hidden md:flex flex-col w-[240px] shrink-0 h-full"
+        className="hidden md:flex flex-col w-[260px] shrink-0 h-full"
         style={{
           backgroundColor: "var(--bg-canvas)",
           borderRight: "1px solid var(--border-subtle)",
@@ -99,41 +305,22 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           </button>
         </div>
 
-        <div className="px-3 mb-3">
-          <div
-            className="h-9 px-3 rounded-[6px] flex items-center justify-between text-[13px] font-medium"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <span>Chưa chọn học kỳ</span>
-          </div>
-        </div>
+        <nav className="flex-1 overflow-y-auto px-3 flex flex-col">
+          {hierarchyPanel}
 
-        <nav className="flex-1 overflow-y-auto px-3 flex flex-col gap-1">
-          <div
-            className="px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Môn học
-          </div>
-          <div
-            className="px-2 py-3 rounded-[6px] text-[13px]"
-            style={{
-              color: "var(--text-muted)",
-              border: "1px dashed var(--border-subtle)",
-            }}
-          >
-            Sẵn sàng tạo cây môn học ở Lát cắt 1 (S1).
-          </div>
-
-          <div className="mt-4 flex flex-col gap-1">
+          <div className="mt-5 flex flex-col gap-1">
             <button
               type="button"
+              onClick={() => setDesktopView("deadlines")}
               className="h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer"
-              style={{ color: "var(--text-secondary)" }}
+              style={{
+                backgroundColor:
+                  desktopView === "deadlines" ? "var(--accent-soft)" : "transparent",
+                color:
+                  desktopView === "deadlines"
+                    ? "var(--accent-primary)"
+                    : "var(--text-secondary)",
+              }}
             >
               <span className="flex items-center gap-2">
                 <CalendarClock className="w-4 h-4" strokeWidth={1.5} />
@@ -148,16 +335,45 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
             </button>
             <button
               type="button"
-              className="h-9 px-2.5 rounded-[6px] flex items-center gap-2 text-[13px] font-medium cursor-pointer"
-              style={{ color: "var(--text-secondary)" }}
+              onClick={() => setDesktopView("trash")}
+              className="h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer"
+              style={{
+                backgroundColor:
+                  desktopView === "trash" ? "var(--accent-soft)" : "transparent",
+                color:
+                  desktopView === "trash"
+                    ? "var(--accent-primary)"
+                    : "var(--text-secondary)",
+              }}
             >
-              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-              Thùng rác
+              <span className="flex items-center gap-2">
+                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                Thùng rác
+              </span>
+              {(trashItems?.length ?? 0) > 0 ? (
+                <span
+                  className="text-[11px] font-mono-num px-1.5 py-0.5 rounded-full"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  {trashItems?.length}
+                </span>
+              ) : null}
             </button>
             <button
               type="button"
+              onClick={() => setDesktopView("settings")}
               className="h-9 px-2.5 rounded-[6px] flex items-center gap-2 text-[13px] font-medium cursor-pointer"
-              style={{ color: "var(--text-secondary)" }}
+              style={{
+                backgroundColor:
+                  desktopView === "settings" ? "var(--accent-soft)" : "transparent",
+                color:
+                  desktopView === "settings"
+                    ? "var(--accent-primary)"
+                    : "var(--text-secondary)",
+              }}
             >
               <Settings className="w-4 h-4" strokeWidth={1.5} />
               Cài đặt
@@ -169,7 +385,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           className="p-3 flex flex-col gap-2"
           style={{ borderTop: "1px solid var(--border-subtle)" }}
         >
-          <SyncPill status="synced" />
+          <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
           <div className="flex items-center justify-between gap-2 px-1">
             <span
               className="text-[12px] truncate"
@@ -191,70 +407,117 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
         </div>
       </aside>
 
-      {/* Desktop Middle Notes List Column */}
-      <section
-        className="hidden md:flex flex-col w-[300px] shrink-0 h-full"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderRight: "1px solid var(--border-subtle)",
-        }}
-      >
-        <div
-          className="p-3 shrink-0"
-          style={{ borderBottom: "1px solid var(--border-subtle)" }}
+      {/* Desktop Middle Column */}
+      {desktopView === "workspace" ? (
+        <section
+          className="hidden md:flex flex-col w-[290px] shrink-0 h-full"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderRight: "1px solid var(--border-subtle)",
+          }}
         >
-          <button
-            type="button"
-            className="w-full h-9 px-3 rounded-[6px] flex items-center justify-between text-[13px] cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-elevated)",
-              color: "var(--text-muted)",
-              border: "1px solid var(--border-subtle)",
-            }}
+          <div
+            className="p-3 shrink-0"
+            style={{ borderBottom: "1px solid var(--border-subtle)" }}
           >
-            <span className="flex items-center gap-2">
-              <Search className="w-4 h-4" strokeWidth={1.5} />
-              Tìm nhanh...
-            </span>
-            <kbd className="font-mono-num text-[11px]">Ctrl+K</kbd>
-          </button>
-        </div>
+            <button
+              type="button"
+              className="w-full h-9 px-3 rounded-[6px] flex items-center justify-between text-[13px] cursor-pointer"
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                color: "var(--text-muted)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span className="flex items-center gap-2">
+                <Search className="w-4 h-4" strokeWidth={1.5} />
+                Tìm nhanh...
+              </span>
+              <kbd className="font-mono-num text-[11px]">Ctrl+K</kbd>
+            </button>
+          </div>
 
-        <div className="flex-1 overflow-y-auto flex items-center justify-center">
-          <EmptyState
-            icon={FileText}
-            title="Chưa có ghi chú"
-            description="Khi tạo môn học ở S1 và trình soạn thảo ở S2, danh sách ghi chú sẽ hiển thị tại đây."
-          />
-        </div>
-      </section>
+          <div className="flex-1 overflow-y-auto flex items-center justify-center">
+            <EmptyState
+              icon={FileText}
+              title={
+                activeChapter
+                  ? activeChapter.title
+                  : activeSubjectEntry
+                    ? activeSubjectEntry.subject.name
+                    : "Chưa có ghi chú"
+              }
+              description="Trình soạn thảo ghi chú TipTap (Markdown, LaTeX, code block) sẽ được kích hoạt ở Lát cắt 2 (S2)."
+            />
+          </div>
+        </section>
+      ) : null}
 
-      {/* Main Editor Area (Desktop) / Active Tab Area (Mobile) */}
+      {/* Main Content Area */}
       <main
-        className="flex-1 h-full overflow-y-auto flex flex-col items-center justify-center p-6"
+        className="flex-1 h-full overflow-y-auto flex flex-col"
         style={{ backgroundColor: "var(--bg-surface)" }}
       >
-        <div className="hidden md:block">
-          <EmptyState
-            icon={BookOpen}
-            title="Không gian học tập Studa đã sẵn sàng"
-            description="Nền tảng S0 đã hoàn tất với hệ thống màu Calm Academic Paper, xác thực fail-closed và cơ sở dữ liệu offline Dexie."
-            action={
-              <Button variant="primary" disabled>
-                <Plus className="w-4 h-4" strokeWidth={1.5} />
-                Tạo ghi chú đầu tiên (S2)
-              </Button>
-            }
-          />
+        {/* Desktop Views */}
+        <div className="hidden md:flex flex-1 flex-col items-center justify-center">
+          {desktopView === "trash" ? (
+            <div className="w-full h-full flex justify-center overflow-y-auto">
+              <TrashView items={trashItems} />
+            </div>
+          ) : desktopView === "deadlines" ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="Deadline & Ôn tập theo môn"
+              description="Quản lý hạn nộp bài tập và thông báo nhắc ôn tập sẽ được kích hoạt ở Lát cắt 5 (S5)."
+            />
+          ) : desktopView === "settings" ? (
+            <EmptyState
+              icon={Settings}
+              title="Cài đặt Studa"
+              description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác.`}
+              action={
+                <Button variant="secondary" onClick={onToggleTheme}>
+                  Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={BookOpen}
+              title={
+                activeSubjectEntry
+                  ? `${activeSubjectEntry.subject.name}${activeChapter ? ` / ${activeChapter.title}` : ""}`
+                  : "Cây học tập offline-first đã sẵn sàng"
+              }
+              description={
+                selectedSemesterId
+                  ? "Chọn hoặc thêm môn học/chương ở cột bên trái. Trình soạn thảo TipTap sẽ được gắn vào ngay ở Lát cắt 2 (S2)."
+                  : "Bắt đầu bằng việc tạo học kỳ đầu tiên (ví dụ: HK1 2026-2027)."
+              }
+              action={
+                !selectedSemesterId ? (
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      setEditingSemester(null);
+                      setSemesterModalOpen(true);
+                    }}
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                    Tạo học kỳ đầu tiên
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
         </div>
 
-        <div className="block md:hidden w-full">
+        {/* Mobile Tab Views */}
+        <div className="flex md:hidden flex-1 flex-col p-4 overflow-y-auto">
           {mobileTab === "subjects" ? (
-            <EmptyState
-              icon={FolderOpen}
-              title="Chưa có môn học nào"
-              description="Quản lý cây Học kỳ → Môn học → Chương sẽ được kích hoạt ở Lát cắt 1 (S1)."
-            />
+            hierarchyPanel
+          ) : mobileTab === "trash" ? (
+            <TrashView items={trashItems} />
           ) : mobileTab === "deadlines" ? (
             <EmptyState
               icon={CalendarClock}
@@ -270,26 +533,12 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           ) : (
             <EmptyState
               icon={FileText}
-              title="Ghi chú học tập Studa"
-              description="Nền tảng S0 đã sẵn sàng. Bắt đầu thêm môn học ở S1 và ghi chú với công thức LaTeX, code block ở S2."
+              title="Ghi chú học tập"
+              description="Chọn môn học ở tab Môn học. Trình soạn thảo TipTap sẽ được kích hoạt ở Lát cắt 2 (S2)."
             />
           )}
         </div>
       </main>
-
-      {/* Mobile Floating Action Button */}
-      <button
-        type="button"
-        className="md:hidden fixed right-4 bottom-20 w-14 h-14 rounded-2xl flex items-center justify-center cursor-pointer"
-        style={{
-          backgroundColor: "var(--accent-primary)",
-          color: "#FFFFFF",
-          boxShadow: "var(--shadow-popover)",
-        }}
-        aria-label="Tạo nhanh ghi chú"
-      >
-        <Plus className="w-6 h-6" strokeWidth={1.75} />
-      </button>
 
       {/* Mobile Bottom Navigation */}
       <nav
@@ -323,6 +572,66 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           );
         })}
       </nav>
+
+      {/* Hierarchy & Soft-Delete Modals */}
+      <SemesterModal
+        open={semesterModalOpen}
+        initial={editingSemester}
+        onClose={() => setSemesterModalOpen(false)}
+        onSubmit={async (values) => {
+          if (editingSemester) {
+            await updateSemester(editingSemester.id, values);
+          } else {
+            const created = await createSemester(values);
+            setSelectedSemesterId(created.id);
+          }
+        }}
+      />
+
+      <SubjectModal
+        open={subjectModalOpen}
+        initial={editingSubject}
+        onClose={() => setSubjectModalOpen(false)}
+        onSubmit={async (values) => {
+          if (editingSubject) {
+            await updateSubject(editingSubject.id, values);
+          } else if (selectedSemesterId) {
+            const created = await createSubject({
+              semesterId: selectedSemesterId,
+              ...values,
+            });
+            setSelectedSubjectId(created.id);
+          }
+        }}
+      />
+
+      <ChapterModal
+        open={chapterModalOpen}
+        initial={editingChapter}
+        onClose={() => setChapterModalOpen(false)}
+        onSubmit={async (title) => {
+          if (editingChapter) {
+            await updateChapter(editingChapter.id, { title });
+          } else if (chapterParentSubjectId) {
+            const created = await createChapter({
+              subjectId: chapterParentSubjectId,
+              title,
+            });
+            setSelectedSubjectId(chapterParentSubjectId);
+            setSelectedChapterId(created.id);
+          }
+        }}
+      />
+
+      <ConfirmSoftDeleteModal
+        open={deleteDialog !== null}
+        title={deleteDialog?.title ?? ""}
+        message={deleteDialog?.message ?? ""}
+        onClose={() => setDeleteDialog(null)}
+        onConfirm={async () => {
+          if (deleteDialog) await deleteDialog.onConfirm();
+        }}
+      />
     </div>
   );
 }
