@@ -1,4 +1,5 @@
 import { Component, Suspense, lazy, type ReactNode } from "react";
+import type { SkywardSceneVariant } from "./SkywardScene3D";
 
 const LazySkywardScene3D = lazy(() => import("./SkywardScene3D"));
 
@@ -24,20 +25,26 @@ class SceneErrorBoundary extends Component<
   }
 }
 
-function StaticOrigamiFallback({ variant }: { variant: "fullscreen" | "mini" }) {
+function StaticOrigamiFallback({ variant }: { variant: SkywardSceneVariant }) {
+  const isMini = variant === "mini";
   return (
     <div
       className="w-full h-full flex items-center justify-center pointer-events-none select-none"
       aria-hidden="true"
     >
       <svg
-        width={variant === "fullscreen" ? "160" : "96"}
-        height={variant === "fullscreen" ? "120" : "72"}
+        width={isMini ? "96" : "160"}
+        height={isMini ? "72" : "120"}
         viewBox="0 0 120 90"
         fill="none"
-        className="animate-origami-float opacity-85"
+        className="animate-origami-float opacity-75"
       >
-        <path d="M12 46L108 16L62 76L48 52L12 46Z" fill="var(--bg-surface)" stroke="var(--accent-primary)" strokeWidth="2" />
+        <path
+          d="M12 46L108 16L62 76L48 52L12 46Z"
+          fill="var(--bg-surface)"
+          stroke="var(--accent-primary)"
+          strokeWidth="2"
+        />
         <path d="M108 16L48 52L56 68L108 16Z" fill="var(--accent-soft)" />
         <path d="M108 16L62 76L48 52L108 16Z" fill="var(--coral-punch)" fillOpacity="0.22" />
       </svg>
@@ -46,7 +53,7 @@ function StaticOrigamiFallback({ variant }: { variant: "fullscreen" | "mini" }) 
 }
 
 export interface SkywardSceneLoaderProps {
-  variant: "fullscreen" | "mini";
+  variant: SkywardSceneVariant;
   theme: "light" | "dark";
   disabled?: boolean;
 }
@@ -56,11 +63,11 @@ export function SkywardSceneLoader({
   theme,
   disabled = false,
 }: SkywardSceneLoaderProps) {
+  const fallback = <StaticOrigamiFallback variant={variant} />;
   if (disabled) {
-    return <StaticOrigamiFallback variant={variant} />;
+    return fallback;
   }
 
-  const fallback = <StaticOrigamiFallback variant={variant} />;
   return (
     <SceneErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>

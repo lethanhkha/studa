@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
+export type SkywardSceneVariant = "fullscreen" | "workspace" | "mini";
+
 export interface SkywardScene3DProps {
-  variant: "fullscreen" | "mini";
+  variant: SkywardSceneVariant;
   theme: "light" | "dark";
 }
 
@@ -10,19 +12,15 @@ function createPaperPlaneMesh(colorHex: number, creaseHex: number, scale = 1): T
   const group = new THREE.Group();
 
   const vertices = new Float32Array([
-    // Left upper wing
     0, 0, 1.15,
     -0.95, 0.08, -0.75,
     -0.12, 0.05, -0.55,
-    // Right upper wing
     0, 0, 1.15,
     0.12, 0.05, -0.55,
     0.95, 0.08, -0.75,
-    // Left keel fold
     0, 0, 1.15,
     -0.12, 0.05, -0.55,
     0, -0.34, -0.62,
-    // Right keel fold
     0, 0, 1.15,
     0, -0.34, -0.62,
     0.12, 0.05, -0.55,
@@ -40,10 +38,8 @@ function createPaperPlaneMesh(colorHex: number, creaseHex: number, scale = 1): T
     side: THREE.DoubleSide,
   });
 
-  const planeMesh = new THREE.Mesh(wingGeo, wingMat);
-  group.add(planeMesh);
+  group.add(new THREE.Mesh(wingGeo, wingMat));
 
-  // Accent dorsal fold stripe
   const stripeVerts = new Float32Array([
     0, 0.015, 1.05,
     -0.1, 0.06, -0.55,
@@ -140,7 +136,7 @@ function createLowPolyCloud(colorHex: number, scale = 1): THREE.Group {
     metalness: 0,
     flatShading: true,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.88,
   });
 
   const parts: Array<[number, number, number, number]> = [
@@ -161,6 +157,25 @@ function createLowPolyCloud(colorHex: number, scale = 1): THREE.Group {
   return cloud;
 }
 
+function createStarField(count: number, colorHex: number): THREE.Points {
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (Math.random() - 0.5) * 24;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+    positions[i * 3 + 2] = -3 - Math.random() * 8;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: colorHex,
+    size: 0.09,
+    transparent: true,
+    opacity: 0.72,
+    sizeAttenuation: true,
+  });
+  return new THREE.Points(geo, mat);
+}
+
 export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -177,47 +192,77 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
-    const width = container.clientWidth || (variant === "fullscreen" ? window.innerWidth : 300);
-    const height = container.clientHeight || (variant === "fullscreen" ? window.innerHeight : 180);
+    const width = container.clientWidth || (variant === "mini" ? 300 : window.innerWidth);
+    const height = container.clientHeight || (variant === "mini" ? 180 : window.innerHeight);
     renderer.setSize(width, height);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const cameraZ = variant === "fullscreen" ? 10.5 : variant === "workspace" ? 11.2 : 7.2;
     const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
-    camera.position.set(0, 0.4, variant === "fullscreen" ? 10.5 : 7.2);
+    camera.position.set(0, 0.35, cameraZ);
 
-    const ambient = new THREE.AmbientLight(theme === "dark" ? 0xc7d2fe : 0xfff8e7, theme === "dark" ? 0.78 : 1.15);
+    const ambient = new THREE.AmbientLight(
+      theme === "dark" ? 0xc7d2fe : 0xfff8e7,
+      theme === "dark" ? 0.85 : 1.18,
+    );
     scene.add(ambient);
 
-    const sunLight = new THREE.DirectionalLight(theme === "dark" ? 0x7dd3fc : 0xfff3c4, theme === "dark" ? 1.2 : 1.45);
+    const sunLight = new THREE.DirectionalLight(
+      theme === "dark" ? 0x7dd3fc : 0xfff3c4,
+      theme === "dark" ? 1.3 : 1.48,
+    );
     sunLight.position.set(6, 9, 7);
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(theme === "dark" ? 0xff7e62 : 0x38bdf8, 0.55);
+    const rimLight = new THREE.DirectionalLight(
+      theme === "dark" ? 0xff7e62 : 0x38bdf8,
+      0.6,
+    );
     rimLight.position.set(-7, -3, -4);
     scene.add(rimLight);
 
     const world = new THREE.Group();
     scene.add(world);
 
-    // Hot air balloon
+    let stars: THREE.Points | null = null;
+    if (theme === "dark" && variant !== "mini") {
+      stars = createStarField(variant === "workspace" ? 110 : 80, 0xe0f2fe);
+      world.add(stars);
+    }
+
+    const balloonBaseY = variant === "workspace" ? 1.6 : variant === "fullscreen" ? 0.7 : 0.15;
     const balloon = createHotAirBalloon(theme);
-    balloon.position.set(variant === "fullscreen" ? -3.4 : -1.5, variant === "fullscreen" ? 0.7 : 0.15, -1.2);
-    balloon.scale.setScalar(variant === "fullscreen" ? 0.92 : 0.62);
+    if (variant === "workspace") {
+      balloon.position.set(4.5, balloonBaseY, -2.0);
+      balloon.scale.setScalar(1.02);
+    } else if (variant === "fullscreen") {
+      balloon.position.set(-3.4, balloonBaseY, -1.2);
+      balloon.scale.setScalar(0.92);
+    } else {
+      balloon.position.set(-1.5, balloonBaseY, -1.2);
+      balloon.scale.setScalar(0.62);
+    }
     world.add(balloon);
 
-    // Paper planes flying along orbital paths
     const planeConfigs =
-      variant === "fullscreen"
+      variant === "workspace"
         ? [
-            { color: 0xffffff, crease: 0x2563eb, rx: 4.9, ry: 1.5, rz: 2.2, speed: 0.42, phase: 0.2, scale: 0.62 },
-            { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 5.5, ry: 2.0, rz: 2.4, speed: 0.31, phase: 2.3, scale: 0.5 },
-            { color: theme === "dark" ? 0xff9f87 : 0xff6b4a, crease: 0xffffff, rx: 4.0, ry: 1.8, rz: 1.8, speed: 0.52, phase: 4.4, scale: 0.42 },
+            { color: 0xffffff, crease: 0x2563eb, rx: 6.2, ry: 2.0, rz: 2.4, speed: 0.36, phase: 0.1, scale: 0.62 },
+            { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 5.2, ry: 2.4, rz: 2.2, speed: 0.28, phase: 1.9, scale: 0.52 },
+            { color: theme === "dark" ? 0xff9f87 : 0xff6b4a, crease: 0xffffff, rx: 4.5, ry: 1.8, rz: 2.0, speed: 0.44, phase: 3.6, scale: 0.45 },
+            { color: theme === "dark" ? 0xfde047 : 0xfacc15, crease: 0x2563eb, rx: 6.8, ry: 1.5, rz: 1.8, speed: 0.24, phase: 5.0, scale: 0.38 },
           ]
-        : [
-            { color: 0xffffff, crease: 0x2563eb, rx: 2.4, ry: 0.75, rz: 1.2, speed: 0.65, phase: 0.1, scale: 0.46 },
-            { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 2.8, ry: 0.95, rz: 1.4, speed: 0.48, phase: 3.1, scale: 0.36 },
-          ];
+        : variant === "fullscreen"
+          ? [
+              { color: 0xffffff, crease: 0x2563eb, rx: 4.9, ry: 1.5, rz: 2.2, speed: 0.42, phase: 0.2, scale: 0.62 },
+              { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 5.5, ry: 2.0, rz: 2.4, speed: 0.31, phase: 2.3, scale: 0.5 },
+              { color: theme === "dark" ? 0xff9f87 : 0xff6b4a, crease: 0xffffff, rx: 4.0, ry: 1.8, rz: 1.8, speed: 0.52, phase: 4.4, scale: 0.42 },
+            ]
+          : [
+              { color: 0xffffff, crease: 0x2563eb, rx: 2.4, ry: 0.75, rz: 1.2, speed: 0.65, phase: 0.1, scale: 0.46 },
+              { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 2.8, ry: 0.95, rz: 1.4, speed: 0.48, phase: 3.1, scale: 0.36 },
+            ];
 
     const planes = planeConfigs.map((cfg) => {
       const mesh = createPaperPlaneMesh(cfg.color, cfg.crease, cfg.scale);
@@ -225,20 +270,26 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
       return { mesh, cfg };
     });
 
-    // Low-poly clouds
     const cloudColor = theme === "dark" ? 0x2b3457 : 0xffffff;
     const cloudPositions =
-      variant === "fullscreen"
+      variant === "workspace"
         ? [
-            [-5.2, -2.0, -3.5, 1.05],
-            [4.5, 1.8, -4.2, 1.15],
-            [3.2, -2.4, -2.8, 0.85],
-            [-1.2, 2.7, -5.0, 0.95],
+            [-5.8, 2.2, -3.8, 1.15],
+            [-4.6, -2.5, -3.2, 1.05],
+            [5.6, -2.2, -3.4, 1.2],
+            [1.6, 3.0, -4.8, 0.95],
           ]
-        : [
-            [1.9, 0.85, -2.2, 0.58],
-            [-2.2, -0.95, -2.0, 0.5],
-          ];
+        : variant === "fullscreen"
+          ? [
+              [-5.2, -2.0, -3.5, 1.05],
+              [4.5, 1.8, -4.2, 1.15],
+              [3.2, -2.4, -2.8, 0.85],
+              [-1.2, 2.7, -5.0, 0.95],
+            ]
+          : [
+              [1.9, 0.85, -2.2, 0.58],
+              [-2.2, -0.95, -2.0, 0.5],
+            ];
     const clouds = cloudPositions.map(([x, y, z, s], idx) => {
       const c = createLowPolyCloud(cloudColor, s!);
       c.position.set(x!, y!, z!);
@@ -273,15 +324,16 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
 
       const t = (performance.now() - startTime) * 0.001;
 
-      // Subtle parallax follow
-      world.rotation.y += (pointerX * 0.16 - world.rotation.y) * 0.04;
-      world.rotation.x += (pointerY * 0.08 - world.rotation.x) * 0.04;
+      world.rotation.y += (pointerX * 0.14 - world.rotation.y) * 0.04;
+      world.rotation.x += (pointerY * 0.07 - world.rotation.x) * 0.04;
 
-      // Balloon gentle bob
-      balloon.position.y = (variant === "fullscreen" ? 0.7 : 0.15) + Math.sin(t * 0.9) * 0.22;
+      if (stars) {
+        stars.rotation.z = t * 0.012;
+      }
+
+      balloon.position.y = balloonBaseY + Math.sin(t * 0.9) * 0.24;
       balloon.rotation.y = Math.sin(t * 0.35) * 0.18;
 
-      // Planes smooth Lissajous flight with tangent heading & bank
       for (const { mesh, cfg } of planes) {
         const a = t * cfg.speed + cfg.phase;
         const x = Math.cos(a) * cfg.rx;
@@ -299,7 +351,6 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
         mesh.rotateZ(Math.cos(a * 2) * 0.28);
       }
 
-      // Clouds drift
       for (const c of clouds) {
         c.mesh.position.x = c.baseX + Math.sin(t * 0.22 + c.phase) * 0.35;
         c.mesh.position.y = c.baseY + Math.cos(t * 0.18 + c.phase) * 0.12;
@@ -315,7 +366,7 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
       window.removeEventListener("pointermove", handlePointerMove);
       resizeObserver.disconnect();
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
           obj.geometry.dispose();
           if (Array.isArray(obj.material)) {
             obj.material.forEach((m) => m.dispose());

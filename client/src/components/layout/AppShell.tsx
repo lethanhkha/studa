@@ -5,6 +5,7 @@ import {
   EyeOff,
   FileText,
   FolderOpen,
+  Home,
   LogOut,
   Moon,
   Plus,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ReLoginModal } from "../../features/auth/ReLoginModal";
+import { StudyHomeView } from "../../features/home/StudyHomeView";
 import { NoteEditor } from "../../features/notes/NoteEditor";
 import { NoteListPanel } from "../../features/notes/NoteListPanel";
 import { RemindersView } from "../../features/reminders/RemindersView";
@@ -60,7 +62,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
 
 type MobileTab = "subjects" | "notes" | "deadlines" | "search" | "trash";
-type DesktopView = "workspace" | "trash" | "deadlines" | "settings";
+type DesktopView = "home" | "workspace" | "trash" | "deadlines" | "settings";
 
 export interface AppShellProps {
   userEmail: string;
@@ -81,7 +83,7 @@ export function AppShell({
 }: AppShellProps) {
   const greeting = useMemo(() => getGreetingForKha(), []);
   const [mobileTab, setMobileTab] = useState<MobileTab>("subjects");
-  const [desktopView, setDesktopView] = useState<DesktopView>("workspace");
+  const [desktopView, setDesktopView] = useState<DesktopView>("home");
   const [showArchived, setShowArchived] = useState(false);
 
   const [selectedSemesterId, setSelectedSemesterId] = useState<string | null>(null);
@@ -488,6 +490,24 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 flex flex-col">
+          <button
+            type="button"
+            onClick={() => setDesktopView("home")}
+            className="h-9 px-2.5 mb-3 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
+            style={{
+              backgroundColor:
+                desktopView === "home" ? "var(--accent-soft)" : "transparent",
+              color:
+                desktopView === "home"
+                  ? "var(--accent-primary)"
+                  : "var(--text-secondary)",
+              border: `1px solid ${desktopView === "home" ? "var(--accent-primary)" : "transparent"}`,
+            }}
+          >
+            <Home className="w-4 h-4" strokeWidth={1.65} />
+            Bàn học
+          </button>
+
           {renderHierarchyPanel(false)}
 
           <div className="mt-5 flex flex-col gap-1">
@@ -678,7 +698,38 @@ export function AppShell({
         {/* Desktop Views */}
         {!desktopNoteActive ? (
           <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto skyward-canvas">
-            {desktopView === "trash" ? (
+            {desktopView === "home" ? (
+              <StudyHomeView
+                activeSemesterId={selectedSemesterId}
+                theme={theme}
+                focusMode={focusMode}
+                onOpenSearch={() => setSearchOpen(true)}
+                onCreateSemester={() => {
+                  setEditingSemester(null);
+                  setSemesterModalOpen(true);
+                }}
+                onCreateSubject={() => {
+                  setEditingSubject(null);
+                  setSubjectModalOpen(true);
+                }}
+                onOpenSubject={(subjectId) => {
+                  setSelectedSubjectId(subjectId);
+                  setSelectedChapterId(null);
+                  setDesktopView("workspace");
+                }}
+                onOpenNote={(noteId) => {
+                  void handleOpenNoteById(noteId);
+                }}
+                onOpenDeadlines={() => setDesktopView("deadlines")}
+                onQuickStartCreated={(result) => {
+                  setSelectedSemesterId(result.semesterId);
+                  setSelectedSubjectId(result.firstSubjectId);
+                  setSelectedChapterId(result.firstChapterId);
+                  setSelectedNoteId(result.firstNoteId);
+                  setDesktopView("workspace");
+                }}
+              />
+            ) : desktopView === "trash" ? (
               <div className="w-full h-full flex justify-center overflow-y-auto">
                 <TrashView items={trashItems} />
               </div>
