@@ -1,5 +1,6 @@
 import type { Note } from "@studa/shared";
 import { Pin } from "lucide-react";
+import { PaperTiltCard } from "../skyward/PaperTiltCard";
 
 export interface NoteCardProps {
   note: Note;
@@ -33,63 +34,60 @@ export function NoteCard({ note, selected, chapterTitle, onSelect }: NoteCardPro
   const updatedAt = formatUpdatedAt(note.updatedAt);
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(note.id)}
-      aria-current={selected ? "true" : undefined}
-      className="relative w-full text-left rounded-[8px] px-4 py-3 transition-colors cursor-pointer overflow-hidden"
-      style={{
-        backgroundColor: selected ? "var(--accent-soft)" : "var(--bg-surface)",
-        border: `1px solid ${selected ? "var(--accent-primary)" : "var(--border-subtle)"}`,
-      }}
-    >
-      {selected ? (
-        <span
-          className="absolute left-0 top-0 bottom-0 w-[3px]"
-          style={{ backgroundColor: "var(--accent-primary)" }}
-          aria-hidden="true"
-        />
-      ) : null}
+    <PaperTiltCard maxTilt={4}>
+      <button
+        type="button"
+        onClick={() => onSelect(note.id)}
+        aria-current={selected ? "true" : undefined}
+        className="relative w-full text-left rounded-[12px] px-4 py-3 transition-colors cursor-pointer overflow-hidden"
+        style={{
+          backgroundColor: selected ? "var(--accent-soft)" : "var(--bg-surface)",
+          border: `1.5px solid ${selected ? "var(--accent-primary)" : "var(--border-subtle)"}`,
+          boxShadow: selected ? "var(--shadow-card)" : "none",
+        }}
+      >
+        {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
 
-      {chapterTitle ? (
+        {chapterTitle ? (
+          <div
+            className="text-[11px] font-medium truncate mb-1 pr-4"
+            style={{ color: "var(--text-muted)" }}
+          >
+            {chapterTitle}
+          </div>
+        ) : null}
+
+        <div className="flex items-start justify-between gap-2 pr-3">
+          <h3
+            className="text-[14px] font-semibold leading-snug line-clamp-2 min-w-0"
+            style={{ color: "var(--text-primary)" }}
+          >
+            {title}
+          </h3>
+          {note.isPinned ? (
+            <Pin
+              className="w-3.5 h-3.5 shrink-0 mt-0.5"
+              strokeWidth={1.75}
+              style={{ color: "var(--coral-punch)" }}
+              aria-label="Đã ghim"
+            />
+          ) : null}
+        </div>
+
+        <p
+          className="text-[12px] leading-relaxed line-clamp-2 mt-1.5"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {excerpt}
+        </p>
+
         <div
-          className="text-[11px] font-medium truncate mb-1"
+          className="text-[11px] font-mono-num mt-2"
           style={{ color: "var(--text-muted)" }}
         >
-          {chapterTitle}
+          {updatedAt}
         </div>
-      ) : null}
-
-      <div className="flex items-start justify-between gap-2">
-        <h3
-          className="text-[15px] font-semibold leading-snug line-clamp-2 min-w-0"
-          style={{ color: "var(--text-primary)" }}
-        >
-          {title}
-        </h3>
-        {note.isPinned ? (
-          <Pin
-            className="w-3.5 h-3.5 shrink-0 mt-0.5"
-            strokeWidth={1.5}
-            style={{ color: "var(--accent-primary)" }}
-            aria-label="Đã ghim"
-          />
-        ) : null}
-      </div>
-
-      <p
-        className="text-[12px] leading-relaxed line-clamp-2 mt-1.5"
-        style={{ color: "var(--text-secondary)" }}
-      >
-        {excerpt}
-      </p>
-
-      <div
-        className="text-[11px] font-mono-num mt-2"
-        style={{ color: "var(--text-muted)" }}
-      >
-        {updatedAt}
-      </div>
-    </button>
+      </button>
+    </PaperTiltCard>
   );
 }

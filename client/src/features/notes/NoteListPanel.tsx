@@ -3,6 +3,7 @@ import { FileText, FolderOpen, Plus } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
 import { NoteCard } from "./NoteCard";
 import { useNotesList } from "./useNotes";
 
@@ -49,17 +50,25 @@ export function NoteListPanel({
             {heading}
           </h2>
         </div>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!subject}
-          onClick={onCreateNote}
-          aria-label="Tạo ghi chú mới"
-          className="shrink-0"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
-          Ghi chú mới
-        </Button>
+        <div className="relative shrink-0">
+          {subject ? (
+            <OrigamiPlaneCompanion
+              size={20}
+              accent="coral"
+              className="absolute -top-2.5 -right-1.5 z-10"
+            />
+          ) : null}
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!subject}
+            onClick={onCreateNote}
+            aria-label="Tạo ghi chú mới"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            Ghi chú mới
+          </Button>
+        </div>
       </div>
 
       {!subject ? (

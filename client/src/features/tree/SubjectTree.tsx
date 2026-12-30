@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
 import type { SubjectWithChapters } from "./useHierarchy";
 
 export interface SubjectTreeProps {
@@ -107,9 +108,16 @@ export function SubjectTree({
           SUBJECT_COLORS.cobalt;
 
         return (
-          <div key={subject.id} className="flex flex-col">
+          <div key={subject.id} className="relative flex flex-col">
+            {isSubjectActive ? (
+              <OrigamiPlaneCompanion
+                size={22}
+                accent="blue"
+                className="absolute -top-2 right-0 z-10"
+              />
+            ) : null}
             <div
-              className="group flex items-center gap-1.5 px-1.5 h-9 rounded-[6px] cursor-pointer"
+              className="group flex items-center gap-1.5 px-2 h-9 rounded-[10px] cursor-pointer transition-all"
               style={{
                 backgroundColor: isSubjectActive
                   ? "var(--accent-soft)"
@@ -117,6 +125,7 @@ export function SubjectTree({
                 color: isSubjectActive
                   ? "var(--accent-primary)"
                   : "var(--text-primary)",
+                border: `1px solid ${isSubjectActive ? "var(--accent-primary)" : "transparent"}`,
               }}
             >
               <button

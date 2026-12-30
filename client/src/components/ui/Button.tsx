@@ -41,10 +41,12 @@ export function Button({
               border: "1px solid var(--border-subtle)",
             };
 
+  const tactileClass = variant === "primary" ? "btn-tactile-primary" : "";
+
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-[6px] ${sizeClass} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] ${sizeClass} ${tactileClass} ${className}`}
       style={{ ...variantStyle, ...style }}
       {...props}
     />

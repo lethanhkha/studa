@@ -1,0 +1,339 @@
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+
+export interface SkywardScene3DProps {
+  variant: "fullscreen" | "mini";
+  theme: "light" | "dark";
+}
+
+function createPaperPlaneMesh(colorHex: number, creaseHex: number, scale = 1): THREE.Group {
+  const group = new THREE.Group();
+
+  const vertices = new Float32Array([
+    // Left upper wing
+    0, 0, 1.15,
+    -0.95, 0.08, -0.75,
+    -0.12, 0.05, -0.55,
+    // Right upper wing
+    0, 0, 1.15,
+    0.12, 0.05, -0.55,
+    0.95, 0.08, -0.75,
+    // Left keel fold
+    0, 0, 1.15,
+    -0.12, 0.05, -0.55,
+    0, -0.34, -0.62,
+    // Right keel fold
+    0, 0, 1.15,
+    0, -0.34, -0.62,
+    0.12, 0.05, -0.55,
+  ]);
+
+  const wingGeo = new THREE.BufferGeometry();
+  wingGeo.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
+  wingGeo.computeVertexNormals();
+
+  const wingMat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    roughness: 0.65,
+    metalness: 0.04,
+    flatShading: true,
+    side: THREE.DoubleSide,
+  });
+
+  const planeMesh = new THREE.Mesh(wingGeo, wingMat);
+  group.add(planeMesh);
+
+  // Accent dorsal fold stripe
+  const stripeVerts = new Float32Array([
+    0, 0.015, 1.05,
+    -0.1, 0.06, -0.55,
+    0.1, 0.06, -0.55,
+  ]);
+  const stripeGeo = new THREE.BufferGeometry();
+  stripeGeo.setAttribute("position", new THREE.BufferAttribute(stripeVerts, 3));
+  stripeGeo.computeVertexNormals();
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: creaseHex,
+    roughness: 0.55,
+    flatShading: true,
+    side: THREE.DoubleSide,
+  });
+  group.add(new THREE.Mesh(stripeGeo, stripeMat));
+
+  group.scale.setScalar(scale);
+  return group;
+}
+
+function createHotAirBalloon(theme: "light" | "dark"): THREE.Group {
+  const balloon = new THREE.Group();
+
+  const envelopeGeo = new THREE.IcosahedronGeometry(1.18, 1);
+  envelopeGeo.scale(1, 1.18, 1);
+  const envelopeMat = new THREE.MeshStandardMaterial({
+    color: theme === "dark" ? 0xff7e62 : 0xff6b4a,
+    roughness: 0.6,
+    metalness: 0.05,
+    flatShading: true,
+  });
+  const envelope = new THREE.Mesh(envelopeGeo, envelopeMat);
+  envelope.position.y = 1.05;
+  balloon.add(envelope);
+
+  const bandGeo = new THREE.CylinderGeometry(1.14, 1.05, 0.48, 8);
+  const bandMat = new THREE.MeshStandardMaterial({
+    color: theme === "dark" ? 0xfde047 : 0xfacc15,
+    roughness: 0.5,
+    flatShading: true,
+  });
+  const band = new THREE.Mesh(bandGeo, bandMat);
+  band.position.y = 0.88;
+  balloon.add(band);
+
+  const collarGeo = new THREE.CylinderGeometry(0.46, 0.34, 0.28, 8);
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: theme === "dark" ? 0x38bdf8 : 0x2563eb,
+    roughness: 0.6,
+    flatShading: true,
+  });
+  const collar = new THREE.Mesh(collarGeo, collarMat);
+  collar.position.y = -0.18;
+  balloon.add(collar);
+
+  const basketGeo = new THREE.BoxGeometry(0.56, 0.44, 0.56);
+  const basketMat = new THREE.MeshStandardMaterial({
+    color: theme === "dark" ? 0xc08a5b : 0xb47b44,
+    roughness: 0.85,
+    flatShading: true,
+  });
+  const basket = new THREE.Mesh(basketGeo, basketMat);
+  basket.position.y = -0.95;
+  balloon.add(basket);
+
+  const ropeMat = new THREE.LineBasicMaterial({
+    color: theme === "dark" ? 0xb4bedb : 0x6c7694,
+    transparent: true,
+    opacity: 0.65,
+  });
+  const corners: Array<[number, number]> = [
+    [-0.24, -0.24],
+    [0.24, -0.24],
+    [-0.24, 0.24],
+    [0.24, 0.24],
+  ];
+  for (const [cx, cz] of corners) {
+    const pts = [
+      new THREE.Vector3(cx, -0.73, cz),
+      new THREE.Vector3(cx * 1.15, -0.28, cz * 1.15),
+    ];
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+    balloon.add(new THREE.Line(lineGeo, ropeMat));
+  }
+
+  return balloon;
+}
+
+function createLowPolyCloud(colorHex: number, scale = 1): THREE.Group {
+  const cloud = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    roughness: 0.88,
+    metalness: 0,
+    flatShading: true,
+    transparent: true,
+    opacity: 0.9,
+  });
+
+  const parts: Array<[number, number, number, number]> = [
+    [0, 0, 0, 0.65],
+    [-0.58, -0.1, 0.08, 0.48],
+    [0.62, -0.08, -0.06, 0.5],
+    [0.18, 0.24, 0.14, 0.42],
+  ];
+
+  for (const [x, y, z, r] of parts) {
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), mat);
+    puff.position.set(x, y, z);
+    puff.scale.set(1.18, 0.82, 0.95);
+    cloud.add(puff);
+  }
+
+  cloud.scale.setScalar(scale);
+  return cloud;
+}
+
+export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    const width = container.clientWidth || (variant === "fullscreen" ? window.innerWidth : 300);
+    const height = container.clientHeight || (variant === "fullscreen" ? window.innerHeight : 180);
+    renderer.setSize(width, height);
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
+    camera.position.set(0, 0.4, variant === "fullscreen" ? 10.5 : 7.2);
+
+    const ambient = new THREE.AmbientLight(theme === "dark" ? 0xc7d2fe : 0xfff8e7, theme === "dark" ? 0.78 : 1.15);
+    scene.add(ambient);
+
+    const sunLight = new THREE.DirectionalLight(theme === "dark" ? 0x7dd3fc : 0xfff3c4, theme === "dark" ? 1.2 : 1.45);
+    sunLight.position.set(6, 9, 7);
+    scene.add(sunLight);
+
+    const rimLight = new THREE.DirectionalLight(theme === "dark" ? 0xff7e62 : 0x38bdf8, 0.55);
+    rimLight.position.set(-7, -3, -4);
+    scene.add(rimLight);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Hot air balloon
+    const balloon = createHotAirBalloon(theme);
+    balloon.position.set(variant === "fullscreen" ? -3.4 : -1.5, variant === "fullscreen" ? 0.7 : 0.15, -1.2);
+    balloon.scale.setScalar(variant === "fullscreen" ? 0.92 : 0.62);
+    world.add(balloon);
+
+    // Paper planes flying along orbital paths
+    const planeConfigs =
+      variant === "fullscreen"
+        ? [
+            { color: 0xffffff, crease: 0x2563eb, rx: 4.9, ry: 1.5, rz: 2.2, speed: 0.42, phase: 0.2, scale: 0.62 },
+            { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 5.5, ry: 2.0, rz: 2.4, speed: 0.31, phase: 2.3, scale: 0.5 },
+            { color: theme === "dark" ? 0xff9f87 : 0xff6b4a, crease: 0xffffff, rx: 4.0, ry: 1.8, rz: 1.8, speed: 0.52, phase: 4.4, scale: 0.42 },
+          ]
+        : [
+            { color: 0xffffff, crease: 0x2563eb, rx: 2.4, ry: 0.75, rz: 1.2, speed: 0.65, phase: 0.1, scale: 0.46 },
+            { color: theme === "dark" ? 0x38bdf8 : 0x0ea5e9, crease: 0xfacc15, rx: 2.8, ry: 0.95, rz: 1.4, speed: 0.48, phase: 3.1, scale: 0.36 },
+          ];
+
+    const planes = planeConfigs.map((cfg) => {
+      const mesh = createPaperPlaneMesh(cfg.color, cfg.crease, cfg.scale);
+      world.add(mesh);
+      return { mesh, cfg };
+    });
+
+    // Low-poly clouds
+    const cloudColor = theme === "dark" ? 0x2b3457 : 0xffffff;
+    const cloudPositions =
+      variant === "fullscreen"
+        ? [
+            [-5.2, -2.0, -3.5, 1.05],
+            [4.5, 1.8, -4.2, 1.15],
+            [3.2, -2.4, -2.8, 0.85],
+            [-1.2, 2.7, -5.0, 0.95],
+          ]
+        : [
+            [1.9, 0.85, -2.2, 0.58],
+            [-2.2, -0.95, -2.0, 0.5],
+          ];
+    const clouds = cloudPositions.map(([x, y, z, s], idx) => {
+      const c = createLowPolyCloud(cloudColor, s!);
+      c.position.set(x!, y!, z!);
+      world.add(c);
+      return { mesh: c, baseX: x!, baseY: y!, phase: idx * 1.4 };
+    });
+
+    let pointerX = 0;
+    let pointerY = 0;
+    const handlePointerMove = (event: PointerEvent) => {
+      pointerX = (event.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+      pointerY = (event.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+    };
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+
+    const resizeObserver = new ResizeObserver(() => {
+      const w = container.clientWidth || width;
+      const h = container.clientHeight || height;
+      camera.aspect = w / Math.max(h, 1);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    resizeObserver.observe(container);
+
+    let rafId = 0;
+    const startTime = performance.now();
+    const nextPos = new THREE.Vector3();
+
+    const animate = () => {
+      rafId = requestAnimationFrame(animate);
+      if (document.hidden) return;
+
+      const t = (performance.now() - startTime) * 0.001;
+
+      // Subtle parallax follow
+      world.rotation.y += (pointerX * 0.16 - world.rotation.y) * 0.04;
+      world.rotation.x += (pointerY * 0.08 - world.rotation.x) * 0.04;
+
+      // Balloon gentle bob
+      balloon.position.y = (variant === "fullscreen" ? 0.7 : 0.15) + Math.sin(t * 0.9) * 0.22;
+      balloon.rotation.y = Math.sin(t * 0.35) * 0.18;
+
+      // Planes smooth Lissajous flight with tangent heading & bank
+      for (const { mesh, cfg } of planes) {
+        const a = t * cfg.speed + cfg.phase;
+        const x = Math.cos(a) * cfg.rx;
+        const y = Math.sin(a * 2) * cfg.ry * 0.45 + Math.sin(a * 0.8) * 0.35;
+        const z = Math.sin(a) * cfg.rz;
+        mesh.position.set(x, y, z);
+
+        const aNext = a + 0.05;
+        nextPos.set(
+          Math.cos(aNext) * cfg.rx,
+          Math.sin(aNext * 2) * cfg.ry * 0.45 + Math.sin(aNext * 0.8) * 0.35,
+          Math.sin(aNext) * cfg.rz,
+        );
+        mesh.lookAt(nextPos);
+        mesh.rotateZ(Math.cos(a * 2) * 0.28);
+      }
+
+      // Clouds drift
+      for (const c of clouds) {
+        c.mesh.position.x = c.baseX + Math.sin(t * 0.22 + c.phase) * 0.35;
+        c.mesh.position.y = c.baseY + Math.cos(t * 0.18 + c.phase) * 0.12;
+      }
+
+      renderer.render(scene, camera);
+    };
+
+    animate();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("pointermove", handlePointerMove);
+      resizeObserver.disconnect();
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
+          obj.geometry.dispose();
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [variant, theme]);
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full h-full pointer-events-none select-none"
+      aria-hidden="true"
+    />
+  );
+}

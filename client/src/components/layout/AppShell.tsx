@@ -2,6 +2,7 @@ import type { Chapter, Semester, Subject, SyncStatus } from "@studa/shared";
 import {
   BookOpen,
   CalendarClock,
+  EyeOff,
   FileText,
   FolderOpen,
   LogOut,
@@ -9,6 +10,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Sun,
   Trash2,
 } from "lucide-react";
@@ -51,6 +53,8 @@ import {
 } from "../../lib/repositories/hierarchy-repo";
 import { createNote } from "../../lib/repositories/note-repo";
 import { runSyncCycle } from "../../lib/sync/sync-engine";
+import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
+import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
@@ -62,10 +66,20 @@ export interface AppShellProps {
   userEmail: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
+  focusMode: boolean;
+  onToggleFocusMode: () => void;
   onLogout: () => Promise<void>;
 }
 
-export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShellProps) {
+export function AppShell({
+  userEmail,
+  theme,
+  onToggleTheme,
+  focusMode,
+  onToggleFocusMode,
+  onLogout,
+}: AppShellProps) {
+  const greeting = useMemo(() => getGreetingForKha(), []);
   const [mobileTab, setMobileTab] = useState<MobileTab>("subjects");
   const [desktopView, setDesktopView] = useState<DesktopView>("workspace");
   const [showArchived, setShowArchived] = useState(false);
@@ -393,8 +407,24 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           </button>
           <button
             type="button"
+            onClick={onToggleFocusMode}
+            className="w-9 h-9 flex items-center justify-center rounded-[8px] cursor-pointer"
+            style={{
+              color: focusMode ? "var(--text-muted)" : "var(--coral-punch)",
+            }}
+            title={focusMode ? "Bật hiệu ứng 3D Origami" : "Chế độ Tập trung (tắt 3D)"}
+            aria-label={focusMode ? "Bật hiệu ứng 3D" : "Tắt hiệu ứng 3D"}
+          >
+            {focusMode ? (
+              <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+            ) : (
+              <Sparkles className="w-4 h-4" strokeWidth={1.6} />
+            )}
+          </button>
+          <button
+            type="button"
             onClick={onToggleTheme}
-            className="w-9 h-9 flex items-center justify-center rounded-[6px] cursor-pointer"
+            className="w-9 h-9 flex items-center justify-center rounded-[8px] cursor-pointer"
             style={{ color: "var(--text-secondary)" }}
             aria-label="Đổi giao diện Sáng / Tối"
           >
@@ -409,9 +439,8 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
 
       {/* Desktop Left Sidebar */}
       <aside
-        className="hidden md:flex flex-col w-[260px] shrink-0 h-full"
+        className="hidden md:flex flex-col w-[264px] shrink-0 h-full skyward-canvas"
         style={{
-          backgroundColor: "var(--bg-canvas)",
           borderRight: "1px solid var(--border-subtle)",
         }}
       >
@@ -420,23 +449,42 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
             <BookOpen
               className="w-5 h-5"
               style={{ color: "var(--accent-primary)" }}
-              strokeWidth={1.5}
+              strokeWidth={1.75}
             />
             <span className="text-[16px] font-bold tracking-tight">Studa</span>
           </div>
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="p-1.5 rounded-[6px] cursor-pointer"
-            style={{ color: "var(--text-secondary)" }}
-            aria-label="Đổi giao diện Sáng / Tối"
-          >
-            {theme === "light" ? (
-              <Moon className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
-              <Sun className="w-4 h-4" strokeWidth={1.5} />
-            )}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onToggleFocusMode}
+              className="p-1.5 rounded-[8px] cursor-pointer"
+              style={{
+                color: focusMode ? "var(--text-muted)" : "var(--coral-punch)",
+                backgroundColor: focusMode ? "transparent" : "var(--coral-soft)",
+              }}
+              title={focusMode ? "Bật hiệu ứng 3D Origami" : "Chế độ Tập trung (tắt 3D)"}
+              aria-label={focusMode ? "Bật hiệu ứng 3D" : "Tắt hiệu ứng 3D"}
+            >
+              {focusMode ? (
+                <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+              ) : (
+                <Sparkles className="w-4 h-4" strokeWidth={1.6} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="p-1.5 rounded-[8px] cursor-pointer"
+              style={{ color: "var(--text-secondary)" }}
+              aria-label="Đổi giao diện Sáng / Tối"
+            >
+              {theme === "light" ? (
+                <Moon className="w-4 h-4" strokeWidth={1.6} />
+              ) : (
+                <Sun className="w-4 h-4" strokeWidth={1.6} />
+              )}
+            </button>
+          </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 flex flex-col">
@@ -629,7 +677,7 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
 
         {/* Desktop Views */}
         {!desktopNoteActive ? (
-          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto">
+          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto skyward-canvas">
             {desktopView === "trash" ? (
               <div className="w-full h-full flex justify-center overflow-y-auto">
                 <TrashView items={trashItems} />
@@ -642,18 +690,26 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
               <EmptyState
                 icon={Settings}
                 title="Cài đặt Studa"
-                description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác.`}
+                description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác • Hiệu ứng 3D: ${focusMode ? "Tắt (Tập trung)" : "Bật (Skyward)"}.`}
                 action={
-                  <Button variant="secondary" onClick={onToggleTheme}>
-                    Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <Button variant="secondary" onClick={onToggleTheme}>
+                      Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
+                    </Button>
+                    <Button variant="secondary" onClick={onToggleFocusMode}>
+                      {focusMode ? "Bật hiệu ứng 3D" : "Bật Chế độ Tập trung"}
+                    </Button>
+                  </div>
                 }
               />
             ) : activeSubjectEntry ? (
               <EmptyState
                 icon={FileText}
+                showSkywardScene
+                theme={theme}
+                focusMode={focusMode}
                 title={activeChapter ? activeChapter.title : activeSubjectEntry.subject.name}
-                description="Chọn một ghi chú trong danh sách bên trái hoặc tạo ghi chú mới để bắt đầu học."
+                description={`${greeting.greeting} Chọn một ghi chú bên trái hoặc tạo ghi chú mới để bắt đầu.`}
                 action={
                   <Button
                     variant="primary"
@@ -669,11 +725,14 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
             ) : (
               <EmptyState
                 icon={BookOpen}
-                title="Cây học tập offline-first đã sẵn sàng"
+                showSkywardScene
+                theme={theme}
+                focusMode={focusMode}
+                title={greeting.greeting}
                 description={
                   selectedSemesterId
-                    ? "Chọn hoặc thêm môn học/chương ở cột bên trái để bắt đầu ghi chú."
-                    : "Bắt đầu bằng việc tạo học kỳ đầu tiên (ví dụ: HK1 2026-2027)."
+                    ? greeting.subline
+                    : "Bắt đầu bằng việc tạo học kỳ đầu tiên (ví dụ: HK1 2026-2027) để máy bay giấy dẫn lối."
                 }
                 action={
                   !selectedSemesterId ? (
@@ -848,6 +907,8 @@ export function AppShell({ userEmail, theme, onToggleTheme, onLogout }: AppShell
           await triggerSync();
         }}
       />
+
+      <OrigamiCelebration />
     </div>
   );
 }

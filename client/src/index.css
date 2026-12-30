@@ -14,12 +14,180 @@
     font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    caret-color: var(--accent-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--sunbeam-soft);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
   }
 }
 
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Dotted notebook canvas surface */
+.skyward-canvas {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--dot-color) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+
+.skyward-sky-backdrop {
+  background: var(--sky-gradient);
+}
+
+/* Tactile 3D primary button */
+.btn-tactile-primary {
+  box-shadow: var(--shadow-tactile);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.btn-tactile-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover) !important;
+  transform: translateY(-1px);
+}
+
+.btn-tactile-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--shadow-tactile-pressed);
+}
+
+/* Paper dog-ear fold corner for pinned notes */
+.paper-dog-ear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 22px 22px 0;
+  border-color: transparent var(--sunbeam) transparent transparent;
+  filter: drop-shadow(-1px 2px 2px rgba(26, 33, 56, 0.14));
+  pointer-events: none;
+}
+
+.paper-dog-ear::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -22px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 22px 0 0 22px;
+  border-color: transparent transparent transparent rgba(255, 255, 255, 0.55);
+}
+
+/* Origami 3D motion keyframes */
+@keyframes origami-float {
+  0%, 100% {
+    transform: translateY(0px) rotateZ(-2deg);
+  }
+  50% {
+    transform: translateY(-6px) rotateZ(2deg);
+  }
+}
+
+@keyframes origami-perch-in {
+  0% {
+    opacity: 0;
+    transform: translate(-18px, -16px) rotate(-24deg) scale(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: translate(2px, -3px) rotate(4deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-6deg) scale(1);
+  }
+}
+
+@keyframes origami-wing-flutter {
+  0%, 100% {
+    transform: rotateX(0deg) rotateZ(-6deg);
+  }
+  50% {
+    transform: rotateX(18deg) rotateZ(-2deg);
+  }
+}
+
+@keyframes origami-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate3d(1, 1, 0, 0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--burst-x), var(--burst-y)) rotate3d(1, 1, 0.4, var(--burst-rot)) scale(0.45);
+  }
+}
+
+.animate-origami-float {
+  animation: origami-float 4.8s ease-in-out infinite;
+}
+
+.origami-companion {
+  transform-style: preserve-3d;
+  animation: origami-perch-in 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.origami-companion:hover {
+  animation: origami-wing-flutter 680ms ease-in-out infinite;
+}
+
+.origami-particle {
+  animation: origami-burst 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Focus Mode (3D Off) & reduced motion */
+[data-focus-mode="true"] .animate-origami-float,
+[data-focus-mode="true"] .origami-companion,
+[data-focus-mode="true"] .origami-particle {
+  animation: none !important;
+}
+
+[data-focus-mode="true"] .origami-companion {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-origami-float,
+  .origami-companion,
+  .origami-particle {
+    animation: none !important;
+  }
 }

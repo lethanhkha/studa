@@ -4,6 +4,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { Skeleton } from "./components/ui/Skeleton";
 import { LoginScreen } from "./features/auth/LoginScreen";
 import { useAuth } from "./features/auth/useAuth";
+import { useFocusMode } from "./lib/theme/skyward-helpers";
 
 const queryClient = new QueryClient();
 
@@ -16,6 +17,7 @@ function readInitialTheme(): "light" | "dark" {
 function StudaRoot() {
   const { user, isLoading, isLoggingIn, loginError, login, logout } = useAuth();
   const [theme, setTheme] = useState<"light" | "dark">(readInitialTheme);
+  const { focusMode, toggleFocusMode } = useFocusMode();
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -45,6 +47,9 @@ function StudaRoot() {
         }}
         isSubmitting={isLoggingIn}
         error={loginError}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+        focusMode={focusMode}
       />
     );
   }
@@ -54,6 +59,8 @@ function StudaRoot() {
       userEmail={user.email}
       theme={theme}
       onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+      focusMode={focusMode}
+      onToggleFocusMode={toggleFocusMode}
       onLogout={async () => {
         await logout();
       }}

@@ -1,5 +1,6 @@
 import { SUBJECT_COLORS } from "@studa/shared";
 import { Check, FileText, Pencil, Trash2 } from "lucide-react";
+import { triggerOrigamiCelebration } from "../../lib/theme/skyward-helpers";
 import type { EnrichedReminder } from "./useReminders";
 
 export interface ReminderRowProps {
@@ -50,8 +51,14 @@ export function ReminderRow({
     >
       <button
         type="button"
-        onClick={() => onToggle(reminder.id)}
-        className="w-5 h-5 mt-0.5 rounded-[4px] flex items-center justify-center shrink-0 cursor-pointer"
+        onClick={(event) => {
+          if (!reminder.isCompleted) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            triggerOrigamiCelebration(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          }
+          onToggle(reminder.id);
+        }}
+        className="w-5 h-5 mt-0.5 rounded-[6px] flex items-center justify-center shrink-0 cursor-pointer transition-transform active:scale-90"
         style={{
           backgroundColor: reminder.isCompleted ? "var(--accent-primary)" : "var(--bg-surface)",
           border: `1px solid ${reminder.isCompleted ? "var(--accent-primary)" : "var(--border-strong)"}`,
