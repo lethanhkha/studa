@@ -69,6 +69,7 @@ import { OrigamiFxOverlay, triggerFlyToTrash } from "../../features/skyward/Orig
 import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
+import { GlassTooltip } from "../ui/GlassTooltip";
 import { SyncPill } from "../ui/SyncPill";
 
 type MobileTab = "subjects" | "curriculum" | "notes" | "deadlines" | "search" | "trash";
@@ -266,7 +267,7 @@ export function AppShell({
       title: `Chuyển "${semester.name}" vào Thùng rác?`,
       message: `Học kỳ này cùng ${counts.subjectsCount} môn học, ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
-        triggerFlyToTrash(null, semester.name);
+        triggerFlyToTrash(null);
         await softDeleteSemesterCascade(semester.id);
         if (selectedSemesterId === semester.id) {
           setSelectedSemesterId(null);
@@ -284,7 +285,7 @@ export function AppShell({
       title: `Chuyển "${subject.name}" vào Thùng rác?`,
       message: `Môn học này cùng ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
-        triggerFlyToTrash(null, subject.name);
+        triggerFlyToTrash(null);
         await softDeleteSubjectCascade(subject.id);
         if (selectedSubjectId === subject.id) {
           setSelectedSubjectId(null);
@@ -301,7 +302,7 @@ export function AppShell({
       title: `Chuyển "${chapter.title}" vào Thùng rác?`,
       message: `Chương này cùng ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
-        triggerFlyToTrash(null, chapter.title);
+        triggerFlyToTrash(null);
         await softDeleteChapterCascade(chapter.id);
         if (selectedChapterId === chapter.id) {
           setSelectedChapterId(null);
@@ -577,36 +578,45 @@ export function AppShell({
             <span className="text-[16px] font-bold tracking-tight">Studa</span>
           </div>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onToggleFocusMode}
-              className="p-1.5 rounded-[8px] cursor-pointer"
-              style={{
-                color: focusMode ? "var(--text-muted)" : "var(--coral-punch)",
-                backgroundColor: focusMode ? "transparent" : "var(--coral-soft)",
-              }}
-              title={focusMode ? "Bật hiệu ứng 3D Origami" : "Chế độ Tập trung (tắt 3D)"}
-              aria-label={focusMode ? "Bật hiệu ứng 3D" : "Tắt hiệu ứng 3D"}
+            <GlassTooltip
+              label={focusMode ? "Bật hiệu ứng 3D Origami" : "Chế độ Tập trung (tắt 3D)"}
+              side="bottom"
             >
-              {focusMode ? (
-                <EyeOff className="w-4 h-4" strokeWidth={1.6} />
-              ) : (
-                <Sparkles className="w-4 h-4" strokeWidth={1.6} />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="p-1.5 rounded-[8px] cursor-pointer"
-              style={{ color: "var(--text-secondary)" }}
-              aria-label="Đổi giao diện Sáng / Tối"
+              <button
+                type="button"
+                onClick={onToggleFocusMode}
+                className="p-1.5 rounded-[8px] cursor-pointer"
+                style={{
+                  color: focusMode ? "var(--text-muted)" : "var(--coral-punch)",
+                  backgroundColor: focusMode ? "transparent" : "var(--coral-soft)",
+                }}
+                aria-label={focusMode ? "Bật hiệu ứng 3D" : "Tắt hiệu ứng 3D"}
+              >
+                {focusMode ? (
+                  <EyeOff className="w-4 h-4" strokeWidth={1.6} />
+                ) : (
+                  <Sparkles className="w-4 h-4" strokeWidth={1.6} />
+                )}
+              </button>
+            </GlassTooltip>
+            <GlassTooltip
+              label={theme === "light" ? "Chuyển sang giao diện Tối" : "Chuyển sang giao diện Sáng"}
+              side="bottom"
             >
-              {theme === "light" ? (
-                <Moon className="w-4 h-4" strokeWidth={1.6} />
-              ) : (
-                <Sun className="w-4 h-4" strokeWidth={1.6} />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className="p-1.5 rounded-[8px] cursor-pointer"
+                style={{ color: "var(--text-secondary)" }}
+                aria-label="Đổi giao diện Sáng / Tối"
+              >
+                {theme === "light" ? (
+                  <Moon className="w-4 h-4" strokeWidth={1.6} />
+                ) : (
+                  <Sun className="w-4 h-4" strokeWidth={1.6} />
+                )}
+              </button>
+            </GlassTooltip>
           </div>
         </div>
 
@@ -752,15 +762,17 @@ export function AppShell({
             >
               {userEmail}
             </span>
-            <button
-              type="button"
-              onClick={onLogout}
-              className="p-1.5 rounded-[6px] cursor-pointer shrink-0"
-              style={{ color: "var(--text-muted)" }}
-              aria-label="Đăng xuất"
-            >
-              <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+            <GlassTooltip label="Đăng xuất">
+              <button
+                type="button"
+                onClick={onLogout}
+                className="p-1.5 rounded-[6px] cursor-pointer shrink-0"
+                style={{ color: "var(--text-muted)" }}
+                aria-label="Đăng xuất"
+              >
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+            </GlassTooltip>
           </div>
         </div>
       </aside>
@@ -811,6 +823,11 @@ export function AppShell({
               setSelectedNoteId(null);
               setSelectedChapterId(null);
               setDesktopView("workspace");
+            }}
+            onNoteDeleted={(noteId) => {
+              if (selectedNoteId === noteId) {
+                setSelectedNoteId(null);
+              }
             }}
           />
         </section>

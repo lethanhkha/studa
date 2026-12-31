@@ -27,6 +27,7 @@ import { PdfChipNode } from "../attachments/PdfChipNode";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { GlassSelect } from "../../components/ui/GlassSelect";
+import { GlassTooltip } from "../../components/ui/GlassTooltip";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -317,7 +318,7 @@ function NoteEditorInner({
   }
 
   async function handleSoftDelete() {
-    triggerFlyToTrash(sheetRef.current?.getBoundingClientRect(), title.trim() || DEFAULT_TITLE);
+    triggerFlyToTrash(sheetRef.current?.getBoundingClientRect());
     await flushSave();
     await softDeleteNote(note.id);
     onDeleted?.();
@@ -427,90 +428,95 @@ function NoteEditorInner({
             }}
           />
 
-          <button
-            type="button"
-            onClick={() => {
-              setReminderTitle(`Ôn tập: ${title.trim() || DEFAULT_TITLE}`);
-              setReminderDueAt(defaultTomorrowLocalInput());
-              setReminderOpen(true);
-            }}
-            className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
-            style={{
-              backgroundColor: reminderSaved ? "var(--accent-soft)" : "transparent",
-              color: reminderSaved ? "var(--accent-primary)" : "var(--text-secondary)",
-            }}
-            aria-label="Tạo nhắc lịch ôn tập từ ghi chú này"
-            title="Tạo nhắc lịch ôn tập"
-          >
-            <CalendarPlus className="w-4 h-4" strokeWidth={1.5} />
-          </button>
-
-          {allSubjects && allSubjects.length > 1 ? (
+          <GlassTooltip label="Tạo nhắc lịch ôn tập" side="bottom">
             <button
               type="button"
               onClick={() => {
-                setTargetSubjectId(note.subjectId);
-                setMoveOpen(true);
+                setReminderTitle(`Ôn tập: ${title.trim() || DEFAULT_TITLE}`);
+                setReminderDueAt(defaultTomorrowLocalInput());
+                setReminderOpen(true);
               }}
               className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
-              style={{ color: "var(--text-secondary)" }}
-              aria-label="Chuyển ghi chú sang môn khác"
-              title="Chuyển sang môn khác"
+              style={{
+                backgroundColor: reminderSaved ? "var(--accent-soft)" : "transparent",
+                color: reminderSaved ? "var(--accent-primary)" : "var(--text-secondary)",
+              }}
+              aria-label="Tạo nhắc lịch ôn tập từ ghi chú này"
             >
-              <FolderInput className="w-4 h-4" strokeWidth={1.5} />
+              <CalendarPlus className="w-4 h-4" strokeWidth={1.5} />
             </button>
+          </GlassTooltip>
+
+          {allSubjects && allSubjects.length > 1 ? (
+            <GlassTooltip label="Chuyển sang môn khác" side="bottom">
+              <button
+                type="button"
+                onClick={() => {
+                  setTargetSubjectId(note.subjectId);
+                  setMoveOpen(true);
+                }}
+                className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
+                style={{ color: "var(--text-secondary)" }}
+                aria-label="Chuyển ghi chú sang môn khác"
+              >
+                <FolderInput className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </GlassTooltip>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => {
-              void toggleNotePin(note.id);
-            }}
-            className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
-            style={{
-              backgroundColor: note.isPinned ? "var(--accent-soft)" : "transparent",
-              color: note.isPinned ? "var(--accent-primary)" : "var(--text-secondary)",
-            }}
-            aria-label={note.isPinned ? "Bỏ ghim ghi chú" : "Ghim ghi chú"}
-            aria-pressed={note.isPinned}
-            title={note.isPinned ? "Bỏ ghim" : "Ghim"}
-          >
-            <Pin className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          <GlassTooltip label={note.isPinned ? "Bỏ ghim ghi chú" : "Ghim ghi chú"} side="bottom">
+            <button
+              type="button"
+              onClick={() => {
+                void toggleNotePin(note.id);
+              }}
+              className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
+              style={{
+                backgroundColor: note.isPinned ? "var(--accent-soft)" : "transparent",
+                color: note.isPinned ? "var(--accent-primary)" : "var(--text-secondary)",
+              }}
+              aria-label={note.isPinned ? "Bỏ ghim ghi chú" : "Ghim ghi chú"}
+              aria-pressed={note.isPinned}
+            >
+              <Pin className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </GlassTooltip>
 
-          <button
-            type="button"
-            onClick={() => {
-              void toggleNoteArchive(note.id);
-            }}
-            className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
-            style={{
-              backgroundColor: note.isArchived ? "var(--coral-soft)" : "transparent",
-              color: note.isArchived ? "var(--coral-punch)" : "var(--text-secondary)",
-            }}
-            aria-label={note.isArchived ? "Bỏ lưu trữ ghi chú" : "Lưu trữ ghi chú"}
-            aria-pressed={note.isArchived}
-            title={note.isArchived ? "Bỏ lưu trữ" : "Lưu trữ ghi chú"}
-          >
-            {note.isArchived ? (
-              <ArchiveRestore className="w-4 h-4" strokeWidth={1.5} />
-            ) : (
-              <Archive className="w-4 h-4" strokeWidth={1.5} />
-            )}
-          </button>
+          <GlassTooltip label={note.isArchived ? "Bỏ lưu trữ" : "Lưu trữ ghi chú"} side="bottom">
+            <button
+              type="button"
+              onClick={() => {
+                void toggleNoteArchive(note.id);
+              }}
+              className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
+              style={{
+                backgroundColor: note.isArchived ? "var(--coral-soft)" : "transparent",
+                color: note.isArchived ? "var(--coral-punch)" : "var(--text-secondary)",
+              }}
+              aria-label={note.isArchived ? "Bỏ lưu trữ ghi chú" : "Lưu trữ ghi chú"}
+              aria-pressed={note.isArchived}
+            >
+              {note.isArchived ? (
+                <ArchiveRestore className="w-4 h-4" strokeWidth={1.5} />
+              ) : (
+                <Archive className="w-4 h-4" strokeWidth={1.5} />
+              )}
+            </button>
+          </GlassTooltip>
 
-          <button
-            type="button"
-            onClick={() => {
-              void handleSoftDelete();
-            }}
-            className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
-            style={{ color: "var(--text-muted)" }}
-            aria-label="Chuyển ghi chú vào Thùng rác"
-            title="Chuyển vào Thùng rác"
-          >
-            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-          </button>
+          <GlassTooltip label="Chuyển vào Thùng rác" side="bottom">
+            <button
+              type="button"
+              onClick={() => {
+                void handleSoftDelete();
+              }}
+              className="w-8 h-8 flex items-center justify-center rounded-[6px] cursor-pointer shrink-0"
+              style={{ color: "var(--status-danger)" }}
+              aria-label="Chuyển ghi chú vào Thùng rác"
+            >
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+            </button>
+          </GlassTooltip>
 
           <span
             className="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap"

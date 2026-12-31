@@ -20,6 +20,7 @@ export interface TrashItem {
   id: string;
   title: string;
   subtitle: string;
+  targetSubjectId?: string | null;
   deletedAt: string;
   daysRemaining: number;
 }
@@ -597,6 +598,7 @@ export async function listTrashItems(): Promise<TrashItem[]> {
       id: s.id,
       title: s.name,
       subtitle: "Học kỳ",
+      targetSubjectId: null,
       deletedAt: s.deletedAt!,
       daysRemaining: computeDaysRemaining(s.deletedAt!),
     });
@@ -608,6 +610,7 @@ export async function listTrashItems(): Promise<TrashItem[]> {
       id: s.id,
       title: s.name,
       subtitle: s.code ? `Môn học • ${s.code}` : "Môn học",
+      targetSubjectId: s.id,
       deletedAt: s.deletedAt!,
       daysRemaining: computeDaysRemaining(s.deletedAt!),
     });
@@ -619,6 +622,7 @@ export async function listTrashItems(): Promise<TrashItem[]> {
       id: c.id,
       title: c.title,
       subtitle: "Chương / Buổi học",
+      targetSubjectId: c.subjectId,
       deletedAt: c.deletedAt!,
       daysRemaining: computeDaysRemaining(c.deletedAt!),
     });
@@ -631,6 +635,7 @@ export async function listTrashItems(): Promise<TrashItem[]> {
       id: n.id,
       title: n.title || "Ghi chú chưa đặt tên",
       subtitle: "Ghi chú",
+      targetSubjectId: n.subjectId,
       deletedAt: n.deletedAt!,
       daysRemaining: computeDaysRemaining(n.deletedAt!),
     });

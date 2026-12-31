@@ -8,7 +8,6 @@ interface FlyingPaperFx {
   dx: number;
   dy: number;
   rot: number;
-  label: string;
 }
 
 interface ShredPieceFx {
@@ -38,24 +37,23 @@ function isMotionDisabled(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-function pulseTrashIcon() {
+function pulseElement(el: HTMLElement | null, className: string, delayMs: number, clearMs: number) {
+  if (!el) return;
   window.setTimeout(() => {
-    const el = document.querySelector<HTMLElement>('[data-trash-target="true"]');
-    if (!el) return;
-    el.classList.remove("motion-trash-wiggle");
+    el.classList.remove(className);
     void el.offsetWidth;
-    el.classList.add("motion-trash-wiggle");
-    window.setTimeout(() => el.classList.remove("motion-trash-wiggle"), 460);
-  }, 460);
+    el.classList.add(className);
+    window.setTimeout(() => el.classList.remove(className), clearMs);
+  }, delayMs);
 }
 
-export function triggerFlyToTrash(sourceRect?: DOMRect | null, label = "Ghi chú") {
+export function triggerFlyToTrash(sourceRect?: DOMRect | null) {
   if (isMotionDisabled()) return;
   const target = document.querySelector<HTMLElement>('[data-trash-target="true"]');
   if (!target) return;
   const tRect = target.getBoundingClientRect();
   const sX = sourceRect ? sourceRect.left + sourceRect.width * 0.5 : window.innerWidth * 0.5;
-  const sY = sourceRect ? sourceRect.top + sourceRect.height * 0.4 : window.innerHeight * 0.4;
+  const sY = sourceRect ? sourceRect.top + sourceRect.height * 0.45 : window.innerHeight * 0.45;
   const eX = tRect.left + tRect.width * 0.5;
   const eY = tRect.top + tRect.height * 0.5;
 
@@ -67,22 +65,40 @@ export function triggerFlyToTrash(sourceRect?: DOMRect | null, label = "Ghi chú
       startY: sY,
       dx: eX - sX,
       dy: eY - sY,
-      rot: -220,
-      label,
+      rot: -270,
     },
   };
   for (const fn of listeners) fn(event);
-  pulseTrashIcon();
+  pulseElement(target, "motion-trash-wiggle", 780, 480);
 }
 
-export function triggerFlyRestore(sourceRect?: DOMRect | null, label = "Khôi phục") {
+export function triggerFlyRestore(
+  sourceRect?: DOMRect | null,
+  targetSubjectId?: string | null,
+) {
   if (isMotionDisabled()) return;
-  const target = document.querySelector<HTMLElement>('[data-subjects-target="true"]');
-  const tRect = target?.getBoundingClientRect();
+
+  let targetEl: HTMLElement | null = null;
+  if (targetSubjectId) {
+    const candidate = document.querySelector<HTMLElement>(
+      `[data-subject-id="${targetSubjectId}"]`,
+    );
+    if (candidate) {
+      const cRect = candidate.getBoundingClientRect();
+      if (cRect.width > 0 && cRect.height > 0) {
+        targetEl = candidate;
+      }
+    }
+  }
+  if (!targetEl) {
+    targetEl = document.querySelector<HTMLElement>('[data-subjects-target="true"]');
+  }
+
+  const tRect = targetEl?.getBoundingClientRect();
   const sX = sourceRect ? sourceRect.left + sourceRect.width * 0.45 : window.innerWidth * 0.5;
   const sY = sourceRect ? sourceRect.top + sourceRect.height * 0.5 : window.innerHeight * 0.5;
-  const eX = tRect ? tRect.left + tRect.width * 0.5 : 120;
-  const eY = tRect ? tRect.top + Math.min(120, tRect.height * 0.5) : 260;
+  const eX = tRect ? tRect.left + Math.min(tRect.width * 0.45, 96) : 120;
+  const eY = tRect ? tRect.top + tRect.height * 0.5 : 260;
 
   const event: FxListener = {
     type: "fly",
@@ -92,11 +108,11 @@ export function triggerFlyRestore(sourceRect?: DOMRect | null, label = "Khôi ph
       startY: sY,
       dx: eX - sX,
       dy: eY - sY,
-      rot: 180,
-      label,
+      rot: 240,
     },
   };
   for (const fn of listeners) fn(event);
+  pulseElement(targetEl, "motion-subject-pulse", 780, 560);
 }
 
 const SHRED_CLIPS = [
@@ -121,12 +137,12 @@ export function triggerPaperShred(sourceRect: DOMRect) {
       y: sourceRect.top + (Math.random() - 0.5) * 6,
       w: stripW * 0.92,
       h: Math.min(72, Math.max(36, sourceRect.height * 0.85)),
-      tx: dir * (45 + Math.random() * 110) + (i - count / 2) * 18,
-      ty: 90 + Math.random() * 140,
-      rot: dir * (40 + Math.random() * 140),
+      tx: dir * (48 + Math.random() * 115) + (i - count / 2) * 18,
+      ty: 96 + Math.random() * 150,
+      rot: dir * (45 + Math.random() * 150),
       clip: SHRED_CLIPS[i % SHRED_CLIPS.length] ?? SHRED_CLIPS[0]!,
       color: palette[i % palette.length] ?? "#FFFFFF",
-      delay: Math.random() * 45,
+      delay: Math.random() * 55,
     });
   }
   const event: FxListener = { type: "shred", pieces };
@@ -144,13 +160,13 @@ export function OrigamiFxOverlay() {
         setFlyers((prev) => [...prev, { ...event.payload, id }]);
         window.setTimeout(() => {
           setFlyers((prev) => prev.filter((item) => item.id !== id));
-        }, 620);
+        }, 940);
       } else {
         const ids = new Set(event.pieces.map((p) => p.id));
         setShreds((prev) => [...prev, ...event.pieces]);
         window.setTimeout(() => {
           setShreds((prev) => prev.filter((item) => !ids.has(item.id)));
-        }, 760);
+        }, 1050);
       }
     };
     listeners.add(handler);
@@ -169,25 +185,35 @@ export function OrigamiFxOverlay() {
       {flyers.map((f) => (
         <div
           key={f.id}
-          className="fixed px-3 py-2 rounded-[10px] text-[11px] font-semibold truncate max-w-[160px] motion-fly-paper"
+          className="fixed w-[42px] h-[42px] rounded-[10px] overflow-hidden motion-fly-paper"
           style={
             {
               left: f.startX,
               top: f.startY,
               background:
                 f.kind === "trash"
-                  ? "rgba(251, 113, 133, 0.88)"
-                  : "rgba(56, 189, 248, 0.9)",
-              color: "#FFFFFF",
-              border: "1px solid rgba(255,255,255,0.6)",
-              boxShadow: "0 10px 26px rgba(15, 23, 42, 0.28)",
+                  ? "linear-gradient(135deg, rgba(255, 126, 98, 0.95) 0%, rgba(225, 29, 72, 0.88) 100%)"
+                  : "linear-gradient(135deg, rgba(125, 211, 252, 0.96) 0%, rgba(37, 99, 235, 0.9) 100%)",
+              border: "1.5px solid rgba(255, 255, 255, 0.78)",
+              boxShadow:
+                f.kind === "trash"
+                  ? "0 10px 24px rgba(225, 29, 72, 0.35)"
+                  : "0 10px 24px rgba(37, 99, 235, 0.38)",
               "--fx-dx": `${f.dx}px`,
               "--fx-dy": `${f.dy}px`,
               "--fx-rot": `${f.rot}deg`,
             } as CSSProperties
           }
         >
-          {f.label}
+          {/* Small folded origami corner (no text) */}
+          <span
+            className="absolute top-0 right-0 w-0 h-0"
+            style={{
+              borderStyle: "solid",
+              borderWidth: "0 12px 12px 0",
+              borderColor: "transparent rgba(255, 255, 255, 0.65) transparent transparent",
+            }}
+          />
         </div>
       ))}
 

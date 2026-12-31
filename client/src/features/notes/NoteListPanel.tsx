@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
+import {
+  softDeleteNote,
+  toggleNoteArchive,
+  toggleNotePin,
+} from "../../lib/repositories/note-repo";
+import { triggerFlyToTrash } from "../skyward/OrigamiFxOverlay";
 import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
 import { NoteCard } from "./NoteCard";
 import { useArchivedNotesCount, useNotesList } from "./useNotes";
@@ -16,6 +22,7 @@ export interface NoteListPanelProps {
   onSelectNote: (noteId: string) => void;
   onCreateNote: () => void;
   onOpenSubjectOverview?: () => void;
+  onNoteDeleted?: (noteId: string) => void;
 }
 
 export function NoteListPanel({
@@ -26,6 +33,7 @@ export function NoteListPanel({
   onSelectNote,
   onCreateNote,
   onOpenSubjectOverview,
+  onNoteDeleted,
 }: NoteListPanelProps) {
   const [showArchivedNotes, setShowArchivedNotes] = useState(false);
 
@@ -186,6 +194,14 @@ export function NoteListPanel({
                 chapter ? null : note.chapterId ? chapterTitleMap.get(note.chapterId) : null
               }
               onSelect={onSelectNote}
+              onTogglePin={(n) => void toggleNotePin(n.id)}
+              onToggleArchive={(n) => void toggleNoteArchive(n.id)}
+              onSoftDelete={(n, cardRect) => {
+                triggerFlyToTrash(cardRect);
+                void softDeleteNote(n.id).then(() => {
+                  onNoteDeleted?.(n.id);
+                });
+              }}
             />
           ))}
         </div>

@@ -1,6 +1,7 @@
 import type { Semester } from "@studa/shared";
 import { Archive, ArchiveRestore, Plus, Star } from "lucide-react";
 import { GlassSelect } from "../../components/ui/GlassSelect";
+import { GlassTooltip } from "../../components/ui/GlassTooltip";
 
 export interface SemesterPickerProps {
   semesters: Semester[];
@@ -40,20 +41,21 @@ export function SemesterPicker({
           }))}
           onChange={(val) => onSelect(val)}
         />
-        <button
-          type="button"
-          onClick={onCreate}
-          className="w-9 h-9 shrink-0 rounded-[8px] flex items-center justify-center cursor-pointer"
-          style={{
-            backgroundColor: "var(--glass-control-bg)",
-            border: "1px solid var(--glass-border-subtle)",
-            color: "var(--text-primary)",
-          }}
-          title="Thêm học kỳ mới"
-          aria-label="Thêm học kỳ mới"
-        >
-          <Plus className="w-4 h-4" strokeWidth={1.5} />
-        </button>
+        <GlassTooltip label="Thêm học kỳ mới" side="bottom">
+          <button
+            type="button"
+            onClick={onCreate}
+            className="w-9 h-9 shrink-0 rounded-[8px] flex items-center justify-center cursor-pointer"
+            style={{
+              backgroundColor: "var(--glass-control-bg)",
+              border: "1px solid var(--glass-border-subtle)",
+              color: "var(--text-primary)",
+            }}
+            aria-label="Thêm học kỳ mới"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        </GlassTooltip>
       </div>
 
       {current ? (

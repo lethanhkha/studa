@@ -170,6 +170,7 @@ export function SubjectTree({
             className="relative flex flex-col"
           >
             <div
+              data-subject-id={subject.id}
               className="group flex items-center gap-1.5 px-2 h-9 rounded-[10px] cursor-pointer transition-all"
               style={{
                 backgroundColor: isSubjectActive

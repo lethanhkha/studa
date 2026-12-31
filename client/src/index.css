@@ -373,31 +373,47 @@
 @keyframes motion-fly-paper {
   0% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    transform: translate(-50%, -50%) scale(1.12) rotate(0deg);
   }
-  35% {
-    opacity: 0.96;
+  38% {
+    opacity: 0.98;
     transform: translate(
-      calc(-50% + var(--fx-dx) * 0.38),
-      calc(-50% + var(--fx-dy) * 0.25 - 64px)
-    ) scale(0.82) rotate(calc(var(--fx-rot) * 0.4));
+      calc(-50% + var(--fx-dx) * 0.42),
+      calc(-50% + var(--fx-dy) * 0.24 - 78px)
+    ) scale(0.9) rotate(calc(var(--fx-rot) * 0.42));
   }
   100% {
     opacity: 0;
     transform: translate(
       calc(-50% + var(--fx-dx)),
       calc(-50% + var(--fx-dy))
-    ) scale(0.2) rotate(var(--fx-rot));
+    ) scale(0.24) rotate(var(--fx-rot));
   }
 }
 
 .motion-fly-paper {
-  animation: motion-fly-paper 560ms var(--ease-paper-out) forwards;
+  animation: motion-fly-paper 880ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes motion-subject-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+.motion-subject-pulse {
+  animation: motion-subject-pulse 540ms var(--ease-paper-out) both;
 }
 
 @keyframes motion-shred-strip {
   0% {
-    opacity: 0.95;
+    opacity: 0.96;
     transform: translate(0, 0) rotate(0deg) scale(1);
   }
   100% {
@@ -407,7 +423,7 @@
 }
 
 .motion-shred-strip {
-  animation: motion-shred-strip 660ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  animation: motion-shred-strip 950ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
 }
 
 .glass-spotlight {

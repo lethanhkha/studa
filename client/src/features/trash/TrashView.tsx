@@ -166,7 +166,7 @@ export function TrashView({
                         const card = event.currentTarget.closest(".glass-card");
                         triggerFlyRestore(
                           card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect(),
-                          item.title,
+                          item.targetSubjectId,
                         );
                         void restoreEntity(item.entity, item.id);
                       }}
