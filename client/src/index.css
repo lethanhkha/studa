@@ -434,17 +434,79 @@
 
 @keyframes motion-shred-strip {
   0% {
-    opacity: 0.96;
-    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 0.98;
+    transform: perspective(400px) translate(0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(var(--shred-tx), var(--shred-ty)) rotate(var(--shred-rot)) scale(0.65);
+    transform:
+      perspective(400px)
+      translate(var(--shred-tx), var(--shred-ty))
+      rotateX(var(--shred-rx))
+      rotateY(var(--shred-ry))
+      rotateZ(var(--shred-rz))
+      scale(0.45);
   }
 }
 
 .motion-shred-strip {
-  animation: motion-shred-strip 950ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+  animation: motion-shred-strip 1050ms cubic-bezier(0.18, 0.78, 0.3, 1) forwards;
+}
+
+/* Animated Micro-Icons */
+@keyframes icon-gear-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes icon-bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-16deg); }
+  45% { transform: rotate(14deg); }
+  70% { transform: rotate(-9deg); }
+  88% { transform: rotate(5deg); }
+}
+
+.icon-trash-lid {
+  transform-origin: 5px 6px;
+  transition: transform 240ms var(--ease-tactile);
+}
+
+.group:hover .icon-trash-lid,
+.motion-trash-wiggle .icon-trash-lid {
+  transform: translateY(-2.2px) rotate(-24deg);
+}
+
+.icon-gear {
+  transition: transform 420ms var(--ease-glide);
+}
+
+.group:hover .icon-gear {
+  transform: rotate(90deg);
+}
+
+.icon-gear-active {
+  animation: icon-gear-spin 8s linear infinite;
+}
+
+.group:hover .icon-bell {
+  animation: icon-bell-ring 480ms ease-in-out;
+}
+
+.icon-sun-moon {
+  transition: transform 320ms var(--ease-tactile);
+}
+
+.group:hover .icon-sun-moon {
+  transform: rotate(35deg) scale(1.1);
+}
+
+.icon-bounce {
+  transition: transform 220ms var(--ease-tactile);
+}
+
+.group:hover .icon-bounce {
+  transform: translateY(-2px) scale(1.06);
 }
 
 .glass-spotlight {
@@ -523,5 +585,18 @@
 
   .glass-spotlight::after {
     display: none !important;
+  }
+
+  .icon-gear-active,
+  .group:hover .icon-bell {
+    animation: none !important;
+  }
+
+  .group:hover .icon-trash-lid,
+  .motion-trash-wiggle .icon-trash-lid,
+  .group:hover .icon-gear,
+  .group:hover .icon-sun-moon,
+  .group:hover .icon-bounce {
+    transform: none !important;
   }
 }

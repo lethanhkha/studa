@@ -29,20 +29,15 @@ export function CommandPaletteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4"
-      style={{ backgroundColor: "rgba(15, 17, 21, 0.4)" }}
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 backdrop-blur-md motion-modal-backdrop"
+      style={{ backgroundColor: "rgba(6, 10, 24, 0.64)" }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Tìm kiếm nhanh ghi chú"
     >
       <div
-        className="w-full max-w-2xl h-[70vh] max-h-[540px] rounded-[12px] p-4 flex flex-col"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          border: "1px solid var(--border-subtle)",
-          boxShadow: "var(--shadow-popover)",
-        }}
+        className="w-full max-w-2xl h-[70vh] max-h-[540px] rounded-[16px] p-4 flex flex-col glass-popover motion-modal-dialog"
         onClick={(event) => event.stopPropagation()}
       >
         <SearchPanelContent

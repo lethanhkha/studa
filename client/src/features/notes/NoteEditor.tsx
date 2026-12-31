@@ -703,7 +703,7 @@ function NoteEditorInner({
             onChange={(e) => setReminderDueAt(e.target.value)}
           />
           <div className="flex justify-end gap-2 mt-1">
-            <Button variant="secondary" onClick={() => setReminderOpen(false)}>
+            <Button variant="cancel" onClick={() => setReminderOpen(false)}>
               Hủy
             </Button>
             <Button type="submit" variant="primary">
@@ -742,7 +742,7 @@ function NoteEditorInner({
             Ghi chú sẽ được chuyển sang môn mới (chưa gán chương).
           </p>
           <div className="flex justify-end gap-2 mt-1">
-            <Button variant="secondary" onClick={() => setMoveOpen(false)}>
+            <Button variant="cancel" onClick={() => setMoveOpen(false)}>
               Hủy
             </Button>
             <Button type="submit" variant="primary">
@@ -823,7 +823,7 @@ function NoteEditorInner({
           </div>
 
           <div className="flex justify-end gap-2 mt-1">
-            <Button variant="secondary" onClick={() => setMathDialog(null)}>
+            <Button variant="cancel" onClick={() => setMathDialog(null)}>
               Hủy
             </Button>
             <Button

@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "cancel";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -28,25 +28,32 @@ export function Button({
             backgroundColor: "var(--status-danger)",
             color: "#FFFFFF",
             border: "1px solid transparent",
+            boxShadow: "0 4px 12px rgba(225, 29, 72, 0.3)",
           }
-        : variant === "ghost"
+        : variant === "cancel"
           ? {
-              backgroundColor: "transparent",
-              color: "var(--text-secondary)",
-              border: "1px solid transparent",
+              backgroundColor: "var(--coral-soft)",
+              color: "var(--status-danger)",
+              border: "1px solid rgba(225, 29, 72, 0.38)",
             }
-          : {
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-              border: "1px solid var(--border-subtle)",
-            };
+          : variant === "ghost"
+            ? {
+                backgroundColor: "transparent",
+                color: "var(--text-secondary)",
+                border: "1px solid transparent",
+              }
+            : {
+                backgroundColor: "var(--glass-control-bg)",
+                color: "var(--text-primary)",
+                border: "1px solid var(--glass-border-subtle)",
+              };
 
   const tactileClass = variant === "primary" ? "btn-tactile-primary" : "";
 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] ${sizeClass} ${tactileClass} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed rounded-[10px] hover:brightness-105 active:scale-[0.98] ${sizeClass} ${tactileClass} ${className}`}
       style={{ ...variantStyle, ...style }}
       {...props}
     />

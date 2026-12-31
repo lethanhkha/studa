@@ -20,14 +20,14 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm motion-modal-backdrop"
-      style={{ backgroundColor: "rgba(10, 14, 28, 0.42)" }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md motion-modal-backdrop"
+      style={{ backgroundColor: "rgba(6, 10, 24, 0.64)" }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-[16px] p-5 glass-sheet motion-modal-dialog`}
+        className={`w-full ${maxWidthClass} rounded-[16px] p-5 glass-popover motion-modal-dialog`}
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[16px] font-semibold" style={{ color: "var(--text-primary)" }}>

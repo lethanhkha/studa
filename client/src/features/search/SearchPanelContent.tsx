@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { FileText, Image, Pin, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { studaDb } from "../../lib/db/studa-db";
 import {
   highlightMatches,
@@ -158,29 +159,26 @@ export function SearchPanelContent({
           );
         })}
 
-        <select
+        <GlassSelect
+          ariaLabel="Lọc theo môn học"
+          size="sm"
           value={filters.subjectId ?? ""}
-          onChange={(event) =>
+          placeholder="Tất cả môn học"
+          className="ml-auto max-w-[200px]"
+          options={[
+            { value: "", label: "Tất cả môn học" },
+            ...subjects.map((subject) => ({
+              value: subject.id,
+              label: subject.name,
+            })),
+          ]}
+          onChange={(val) =>
             setFilters((prev) => ({
               ...prev,
-              subjectId: event.target.value || null,
+              subjectId: val || null,
             }))
           }
-          className="h-7 px-2 rounded-[6px] text-[12px] outline-none cursor-pointer ml-auto"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            color: "var(--text-secondary)",
-            border: "1px solid var(--border-subtle)",
-          }}
-          aria-label="Lọc theo môn học"
-        >
-          <option value="">Tất cả môn học</option>
-          {subjects.map((subject) => (
-            <option key={subject.id} value={subject.id}>
-              {subject.name}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       {/* Results list */}

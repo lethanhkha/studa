@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { CalendarClock, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { studaDb } from "../../lib/db/studa-db";
 import {
@@ -102,24 +103,20 @@ export function RemindersView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pr-6">
-          <select
+          <GlassSelect
+            ariaLabel="Lọc theo môn học"
             value={subjectFilter}
-            onChange={(event) => setSubjectFilter(event.target.value)}
-            className="h-9 px-3 rounded-[10px] text-[13px] outline-none cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-secondary)",
-              border: "1px solid var(--border-subtle)",
-            }}
-            aria-label="Lọc theo môn học"
-          >
-            <option value="">Tất cả môn</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Tất cả môn"
+            className="min-w-[180px]"
+            options={[
+              { value: "", label: "Tất cả môn" },
+              ...subjects.map((subject) => ({
+                value: subject.id,
+                label: subject.name,
+              })),
+            ]}
+            onChange={(val) => setSubjectFilter(val)}
+          />
 
           <Button
             variant="primary"

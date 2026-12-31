@@ -7,6 +7,7 @@ import type {
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { studaDb } from "../../lib/db/studa-db";
@@ -113,87 +114,71 @@ export function ReminderFormModal({
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-[13px]">
+        <div className="flex flex-col gap-1 text-[13px]">
           <span style={{ color: "var(--text-secondary)" }}>Môn học</span>
-          <select
+          <GlassSelect
+            ariaLabel="Chọn môn học"
             value={subjectId}
-            onChange={(event) => {
-              setSubjectId(event.target.value);
+            placeholder="Chọn môn học"
+            className="w-full"
+            options={subjects.map((subject) => ({
+              value: subject.id,
+              label: subject.name,
+            }))}
+            onChange={(val) => {
+              setSubjectId(val);
               setNoteId("");
             }}
-            required
-            className="h-9 px-3 rounded-[6px] text-[13px] outline-none"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
-            <option value="">Chọn môn học</option>
-            {subjects.map((subject) => (
-              <option key={subject.id} value={subject.id}>
-                {subject.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
 
-        <label className="flex flex-col gap-1 text-[13px]">
+        <div className="flex flex-col gap-1 text-[13px]">
           <span style={{ color: "var(--text-secondary)" }}>Ghi chú ôn tập liên kết (tùy chọn)</span>
-          <select
+          <GlassSelect
+            ariaLabel="Chọn ghi chú ôn tập liên kết"
             value={noteId}
-            onChange={(event) => setNoteId(event.target.value)}
-            className="h-9 px-3 rounded-[6px] text-[13px] outline-none"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              color: "var(--text-primary)",
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
-            <option value="">Không liên kết</option>
-            {notesForSubject.map((note) => (
-              <option key={note.id} value={note.id}>
-                {note.title || "Ghi chú chưa đặt tên"}
-              </option>
-            ))}
-          </select>
-        </label>
+            placeholder="Không liên kết"
+            className="w-full"
+            options={[
+              { value: "", label: "Không liên kết" },
+              ...notesForSubject.map((note) => ({
+                value: note.id,
+                label: note.title || "Ghi chú chưa đặt tên",
+              })),
+            ]}
+            onChange={(val) => setNoteId(val)}
+          />
+        </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <label className="flex flex-col gap-1 text-[13px]">
+          <div className="flex flex-col gap-1 text-[13px]">
             <span style={{ color: "var(--text-secondary)" }}>Loại</span>
-            <select
+            <GlassSelect
+              ariaLabel="Chọn loại nhắc nhở"
               value={kind}
-              onChange={(event) => setKind(event.target.value as ReminderKind)}
-              className="h-9 px-3 rounded-[6px] text-[13px] outline-none"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <option value="deadline">Deadline</option>
-              <option value="review">Ôn tập</option>
-            </select>
-          </label>
+              className="w-full"
+              options={[
+                { value: "deadline", label: "Deadline" },
+                { value: "review", label: "Ôn tập" },
+              ]}
+              onChange={(val) => setKind(val as ReminderKind)}
+            />
+          </div>
 
-          <label className="flex flex-col gap-1 text-[13px]">
+          <div className="flex flex-col gap-1 text-[13px]">
             <span style={{ color: "var(--text-secondary)" }}>Ưu tiên</span>
-            <select
+            <GlassSelect
+              ariaLabel="Chọn mức ưu tiên"
               value={priority}
-              onChange={(event) => setPriority(event.target.value as ReminderPriority)}
-              className="h-9 px-3 rounded-[6px] text-[13px] outline-none"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <option value="low">Thấp</option>
-              <option value="medium">Trung bình</option>
-              <option value="high">Cao</option>
-            </select>
-          </label>
+              className="w-full"
+              options={[
+                { value: "low", label: "Thấp" },
+                { value: "medium", label: "Trung bình" },
+                { value: "high", label: "Cao" },
+              ]}
+              onChange={(val) => setPriority(val as ReminderPriority)}
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -204,38 +189,35 @@ export function ReminderFormModal({
               value={dueAtLocal}
               onChange={(event) => setDueAtLocal(event.target.value)}
               required
-              className="h-9 px-2.5 rounded-[6px] text-[13px] font-mono-num outline-none"
+              className="h-9 px-2.5 rounded-[10px] text-[13px] font-mono-num outline-none"
               style={{
-                backgroundColor: "var(--bg-surface)",
+                backgroundColor: "var(--glass-control-bg)",
                 color: "var(--text-primary)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
             />
           </label>
 
-          <label className="flex flex-col gap-1 text-[13px]">
+          <div className="flex flex-col gap-1 text-[13px]">
             <span style={{ color: "var(--text-secondary)" }}>Nhắc trước</span>
-            <select
-              value={notifyBeforeMinutes}
-              onChange={(event) => setNotifyBeforeMinutes(Number(event.target.value))}
-              className="h-9 px-3 rounded-[6px] text-[13px] outline-none"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                color: "var(--text-primary)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <option value={0}>Đúng giờ</option>
-              <option value={15}>15 phút</option>
-              <option value={30}>30 phút</option>
-              <option value={60}>1 giờ</option>
-              <option value={1440}>1 ngày</option>
-            </select>
-          </label>
+            <GlassSelect
+              ariaLabel="Chọn thời gian nhắc trước"
+              value={String(notifyBeforeMinutes)}
+              className="w-full"
+              options={[
+                { value: "0", label: "Đúng giờ" },
+                { value: "15", label: "15 phút" },
+                { value: "30", label: "30 phút" },
+                { value: "60", label: "1 giờ" },
+                { value: "1440", label: "1 ngày" },
+              ]}
+              onChange={(val) => setNotifyBeforeMinutes(Number(val))}
+            />
+          </div>
         </div>
 
         <div className="flex justify-end gap-2 mt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="cancel" onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={submitting || !subjectId || !title.trim()}>

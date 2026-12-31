@@ -67,6 +67,7 @@ import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
 import { OrigamiFxOverlay, triggerFlyToTrash } from "../../features/skyward/OrigamiFxOverlay";
 import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
+import { AnimatedTrashIcon } from "../ui/AnimatedIcons";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { GlassTooltip } from "../ui/GlassTooltip";
@@ -614,14 +615,14 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="p-1.5 rounded-[8px] cursor-pointer"
+                className="group p-1.5 rounded-[8px] cursor-pointer"
                 style={{ color: "var(--text-secondary)" }}
                 aria-label="Đổi giao diện Sáng / Tối"
               >
                 {theme === "light" ? (
-                  <Moon className="w-4 h-4" strokeWidth={1.6} />
+                  <Moon className="w-4 h-4 icon-sun-moon" strokeWidth={1.6} />
                 ) : (
-                  <Sun className="w-4 h-4" strokeWidth={1.6} />
+                  <Sun className="w-4 h-4 icon-sun-moon" strokeWidth={1.6} />
                 )}
               </button>
             </GlassTooltip>
@@ -632,7 +633,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setDesktopView("home")}
-            className="h-9 px-2.5 mb-1.5 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
+            className="group h-9 px-2.5 mb-1.5 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0 transition-colors"
             style={{
               backgroundColor:
                 desktopView === "home" ? "var(--accent-soft)" : "transparent",
@@ -643,14 +644,14 @@ export function AppShell({
               border: `1px solid ${desktopView === "home" ? "var(--accent-primary)" : "transparent"}`,
             }}
           >
-            <Home className="w-4 h-4" strokeWidth={1.65} />
+            <Home className="w-4 h-4 icon-bounce" strokeWidth={1.65} />
             Bàn học
           </button>
 
           <button
             type="button"
             onClick={() => setDesktopView("curriculum")}
-            className="h-9 px-2.5 mb-3 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
+            className="group h-9 px-2.5 mb-3 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0 transition-colors"
             style={{
               backgroundColor:
                 desktopView === "curriculum" ? "var(--accent-soft)" : "transparent",
@@ -661,7 +662,7 @@ export function AppShell({
               border: `1px solid ${desktopView === "curriculum" ? "var(--accent-primary)" : "transparent"}`,
             }}
           >
-            <LayoutGrid className="w-4 h-4" strokeWidth={1.65} />
+            <LayoutGrid className="w-4 h-4 icon-bounce" strokeWidth={1.65} />
             Chương trình &amp; Môn
           </button>
 
@@ -671,7 +672,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setDesktopView("deadlines")}
-              className="h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer"
+              className="group h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor:
                   desktopView === "deadlines" ? "var(--accent-soft)" : "transparent",
@@ -682,7 +683,7 @@ export function AppShell({
               }}
             >
               <span className="flex items-center gap-2">
-                <CalendarClock className="w-4 h-4" strokeWidth={1.5} />
+                <CalendarClock className="w-4 h-4 icon-bell" strokeWidth={1.5} />
                 Deadline &amp; Ôn tập
               </span>
               <span
@@ -699,7 +700,7 @@ export function AppShell({
               type="button"
               data-trash-target="true"
               onClick={() => setDesktopView("trash")}
-              className="h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer"
+              className="group h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor:
                   desktopView === "trash" ? "var(--accent-soft)" : "transparent",
@@ -710,7 +711,7 @@ export function AppShell({
               }}
             >
               <span className="flex items-center gap-2">
-                <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                <AnimatedTrashIcon className="w-4 h-4" />
                 Thùng rác
               </span>
               {(trashItems?.length ?? 0) > 0 ? (
@@ -728,7 +729,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setDesktopView("settings")}
-              className="h-9 px-2.5 rounded-[6px] flex items-center gap-2 text-[13px] font-medium cursor-pointer"
+              className="group h-9 px-2.5 rounded-[6px] flex items-center gap-2 text-[13px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor:
                   desktopView === "settings" ? "var(--accent-soft)" : "transparent",
@@ -738,7 +739,12 @@ export function AppShell({
                     : "var(--text-secondary)",
               }}
             >
-              <Settings className="w-4 h-4" strokeWidth={1.5} />
+              <Settings
+                className={`w-4 h-4 icon-gear ${
+                  desktopView === "settings" ? "icon-gear-active" : ""
+                }`}
+                strokeWidth={1.5}
+              />
               Cài đặt
             </button>
           </div>
@@ -1008,7 +1014,6 @@ export function AppShell({
             ) : (
               <EmptyState
                 icon={BookOpen}
-                showSkywardScene
                 theme={theme}
                 focusMode={focusMode}
                 title={greeting.greeting}

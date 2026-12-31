@@ -18,7 +18,9 @@ interface ShredPieceFx {
   h: number;
   tx: number;
   ty: number;
-  rot: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
   clip: string;
   color: string;
   delay: number;
@@ -116,35 +118,65 @@ export function triggerFlyRestore(
 }
 
 const SHRED_CLIPS = [
-  "polygon(0 0, 100% 8%, 92% 100%, 4% 92%)",
-  "polygon(8% 0, 96% 4%, 100% 94%, 0 100%)",
-  "polygon(0 12%, 94% 0, 100% 88%, 6% 100%)",
-  "polygon(4% 0, 100% 6%, 88% 100%, 0 86%)",
+  "polygon(0 8%, 92% 0, 100% 88%, 12% 100%)",
+  "polygon(12% 0, 100% 16%, 84% 100%, 0 82%)",
+  "polygon(0 20%, 86% 0, 100% 78%, 18% 100%)",
+  "polygon(6% 0, 96% 12%, 82% 96%, 0 84%)",
+  "polygon(16% 0, 100% 6%, 90% 92%, 0 100%)",
+  "polygon(0 4%, 78% 14%, 100% 96%, 8% 88%)",
 ];
 
 export function triggerPaperShred(sourceRect: DOMRect) {
   if (isMotionDisabled()) return;
-  const count = 8;
   const pieces: ShredPieceFx[] = [];
-  const palette = ["#F8FAFC", "#E0F2FE", "#BAE6FD", "#FFEDD5", "#FECDD3"];
-  const stripW = Math.max(18, sourceRect.width / count);
+  const palette = ["#F8FAFC", "#E0F2FE", "#BAE6FD", "#FFEDD5", "#FECDD3", "#FEF9C3"];
 
-  for (let i = 0; i < count; i += 1) {
+  // Layer 1: 18 small jagged paper scraps
+  for (let i = 0; i < 18; i += 1) {
     const dir = i % 2 === 0 ? -1 : 1;
+    const w = 10 + Math.random() * 12;
+    const h = 8 + Math.random() * 11;
+    const rx = sourceRect.left + Math.random() * Math.max(12, sourceRect.width - w);
+    const ry = sourceRect.top + Math.random() * Math.max(12, sourceRect.height - h);
+
     pieces.push({
       id: fxSeq++,
-      x: sourceRect.left + i * stripW,
-      y: sourceRect.top + (Math.random() - 0.5) * 6,
-      w: stripW * 0.92,
-      h: Math.min(72, Math.max(36, sourceRect.height * 0.85)),
-      tx: dir * (48 + Math.random() * 115) + (i - count / 2) * 18,
-      ty: 96 + Math.random() * 150,
-      rot: dir * (45 + Math.random() * 150),
+      x: rx,
+      y: ry,
+      w,
+      h,
+      tx: dir * (38 + Math.random() * 140),
+      ty: 64 + Math.random() * 165,
+      rotX: dir * (120 + Math.random() * 240),
+      rotY: -dir * (100 + Math.random() * 220),
+      rotZ: dir * (60 + Math.random() * 240),
       clip: SHRED_CLIPS[i % SHRED_CLIPS.length] ?? SHRED_CLIPS[0]!,
       color: palette[i % palette.length] ?? "#FFFFFF",
-      delay: Math.random() * 55,
+      delay: Math.random() * 75,
     });
   }
+
+  // Layer 2: 12 ultra-fine paper dust/confetti specks
+  for (let i = 0; i < 12; i += 1) {
+    const dir = i % 2 === 0 ? 1 : -1;
+    const size = 4 + Math.random() * 4;
+    pieces.push({
+      id: fxSeq++,
+      x: sourceRect.left + Math.random() * Math.max(12, sourceRect.width),
+      y: sourceRect.top + Math.random() * Math.max(12, sourceRect.height),
+      w: size,
+      h: size,
+      tx: dir * (28 + Math.random() * 175),
+      ty: 45 + Math.random() * 195,
+      rotX: dir * (160 + Math.random() * 260),
+      rotY: dir * (140 + Math.random() * 240),
+      rotZ: -dir * (90 + Math.random() * 220),
+      clip: "polygon(20% 0, 100% 30%, 80% 100%, 0 70%)",
+      color: palette[(i + 2) % palette.length] ?? "#FFFFFF",
+      delay: 25 + Math.random() * 90,
+    });
+  }
+
   const event: FxListener = { type: "shred", pieces };
   for (const fn of listeners) fn(event);
 }
@@ -166,7 +198,7 @@ export function OrigamiFxOverlay() {
         setShreds((prev) => [...prev, ...event.pieces]);
         window.setTimeout(() => {
           setShreds((prev) => prev.filter((item) => !ids.has(item.id)));
-        }, 1050);
+        }, 1220);
       }
     };
     listeners.add(handler);
@@ -205,7 +237,6 @@ export function OrigamiFxOverlay() {
             } as CSSProperties
           }
         >
-          {/* Small folded origami corner (no text) */}
           <span
             className="absolute top-0 right-0 w-0 h-0"
             style={{
@@ -229,10 +260,12 @@ export function OrigamiFxOverlay() {
               height: p.h,
               backgroundColor: p.color,
               clipPath: p.clip,
-              boxShadow: "0 4px 10px rgba(15, 23, 42, 0.22)",
+              boxShadow: "0 2px 6px rgba(15, 23, 42, 0.2)",
               "--shred-tx": `${p.tx}px`,
               "--shred-ty": `${p.ty}px`,
-              "--shred-rot": `${p.rot}deg`,
+              "--shred-rx": `${p.rotX}deg`,
+              "--shred-ry": `${p.rotY}deg`,
+              "--shred-rz": `${p.rotZ}deg`,
               animationDelay: `${p.delay}ms`,
             } as CSSProperties
           }

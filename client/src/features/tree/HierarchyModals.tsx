@@ -96,7 +96,7 @@ export function SemesterModal({
           <span>Đặt làm học kỳ hiện tại</span>
         </label>
         <div className="flex justify-end gap-2 mt-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="cancel" onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
@@ -190,7 +190,7 @@ export function SubjectModal({
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="cancel" onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
@@ -249,7 +249,7 @@ export function ChapterModal({
           onChange={(e) => setTitle(e.target.value)}
         />
         <div className="flex justify-end gap-2 mt-2">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="cancel" onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
