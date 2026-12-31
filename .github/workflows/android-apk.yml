@@ -79,10 +79,11 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > release.keystore
           export ANDROID_KEYSTORE_PATH="$PWD/release.keystore"
           export APP_VERSION_CODE="$VERSION_CODE"
           export APP_VERSION_NAME="$VERSION_NAME"
+          chmod +x gradlew
           ./gradlew assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "../../studa-v${VERSION_NAME}.apk"
           echo "APK_FILENAME=studa-v${VERSION_NAME}.apk" >> "$GITHUB_ENV"
@@ -94,6 +95,7 @@ jobs:
           echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set; building an unsigned debug APK instead of a signed release APK."
           export APP_VERSION_CODE="$VERSION_CODE"
           export APP_VERSION_NAME="$VERSION_NAME"
+          chmod +x gradlew
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "../../studa-v${VERSION_NAME}-debug.apk"
           echo "APK_FILENAME=studa-v${VERSION_NAME}-debug.apk" >> "$GITHUB_ENV"
