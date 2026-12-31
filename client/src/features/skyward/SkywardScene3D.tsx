@@ -259,7 +259,8 @@ export default function SkywardScene3D({
 
     const scene = new THREE.Scene();
     const cameraZ = variant === "fullscreen" ? 10.5 : variant === "workspace" ? 11.2 : 7.2;
-    const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
+    let currentAspect = width / Math.max(height, 1);
+    const camera = new THREE.PerspectiveCamera(42, currentAspect, 0.1, 100);
     camera.position.set(0, 0.35, cameraZ);
 
     const ambient = new THREE.AmbientLight(
@@ -390,7 +391,8 @@ export default function SkywardScene3D({
     const resizeObserver = new ResizeObserver(() => {
       const w = container.clientWidth || width;
       const h = container.clientHeight || height;
-      camera.aspect = w / Math.max(h, 1);
+      currentAspect = w / Math.max(h, 1);
+      camera.aspect = currentAspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     });
@@ -399,6 +401,8 @@ export default function SkywardScene3D({
     let rafId = 0;
     const startTime = performance.now();
     const nextPos = new THREE.Vector3();
+    const dirVec = new THREE.Vector3();
+    const lookTarget = new THREE.Vector3();
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
@@ -435,22 +439,35 @@ export default function SkywardScene3D({
       balloon.position.y = balloonBaseY + Math.sin(t * 0.9) * 0.24;
       balloon.rotation.y = Math.sin(t * 0.35) * 0.18;
 
-      for (const { mesh, cfg } of planes) {
-        const a = t * cfg.speed + cfg.phase;
-        const x = Math.cos(a) * cfg.rx;
-        const y = Math.sin(a * 2) * cfg.ry * 0.45 + Math.sin(a * 0.8) * 0.35;
-        const z = Math.sin(a) * cfg.rz;
-        mesh.position.set(x, y, z);
+      const isPortrait = currentAspect < 0.85;
+      const rxScale = Math.max(0.36, Math.min(1, currentAspect * 0.82));
 
-        const aNext = a + 0.05;
-        nextPos.set(
-          Math.cos(aNext) * cfg.rx,
-          Math.sin(aNext * 2) * cfg.ry * 0.45 + Math.sin(aNext * 0.8) * 0.35,
-          Math.sin(aNext) * cfg.rz,
-        );
-        mesh.lookAt(nextPos);
-        mesh.rotateZ(Math.cos(a * 2) * 0.28);
-      }
+      planes.forEach(({ mesh, cfg }, idx) => {
+        const a = t * cfg.speed + cfg.phase;
+        const rx = cfg.rx * rxScale;
+        const laneY = (idx - (planes.length - 1) * 0.5) * (isPortrait ? 1.15 : 0.7);
+        const ryAmp = cfg.ry * (isPortrait ? 0.28 : 0.42);
+        const calcPos = (angle: number, out: THREE.Vector3) => {
+          const px = Math.cos(angle) * rx;
+          const py = laneY + Math.sin(angle * 0.85 + cfg.phase * 1.6) * ryAmp;
+          const pz = Math.sin(angle) * cfg.rz * (isPortrait ? 0.75 : 1);
+          out.set(px, py, pz);
+        };
+
+        calcPos(a, mesh.position);
+        calcPos(a + 0.05, nextPos);
+        dirVec.subVectors(nextPos, mesh.position);
+        const horiz = Math.hypot(dirVec.x, dirVec.z);
+        if (horiz > 1e-4) {
+          const minDy = -0.14 * horiz;
+          const maxDy = 0.28 * horiz;
+          dirVec.y = Math.max(minDy, Math.min(maxDy, dirVec.y));
+        }
+        lookTarget.copy(mesh.position).add(dirVec);
+        world.localToWorld(lookTarget);
+        mesh.lookAt(lookTarget);
+        mesh.rotateZ(Math.cos(a * 0.85 + cfg.phase * 1.6) * 0.18);
+      });
 
       for (const c of clouds) {
         c.mesh.position.x = c.baseX + Math.sin(t * 0.22 + c.phase) * 0.35;

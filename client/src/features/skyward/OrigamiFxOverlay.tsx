@@ -31,13 +31,29 @@ function pulseElement(el: HTMLElement | null, className: string, delayMs: number
   }, delayMs);
 }
 
+function hasValidRect(rect?: DOMRect | null): rect is DOMRect {
+  return Boolean(rect && rect.width > 0 && rect.height > 0);
+}
+
+export function findVisibleTarget(selector: string): HTMLElement | null {
+  const nodes = document.querySelectorAll<HTMLElement>(selector);
+  for (const node of nodes) {
+    if (hasValidRect(node.getBoundingClientRect())) return node;
+  }
+  return null;
+}
+
 export function triggerFlyToTrash(sourceRect?: DOMRect | null) {
   if (isMotionDisabled()) return;
-  const target = document.querySelector<HTMLElement>('[data-trash-target="true"]');
+  const target = findVisibleTarget('[data-trash-target="true"]');
   if (!target) return;
   const tRect = target.getBoundingClientRect();
-  const sX = sourceRect ? sourceRect.left + sourceRect.width * 0.5 : window.innerWidth * 0.5;
-  const sY = sourceRect ? sourceRect.top + sourceRect.height * 0.45 : window.innerHeight * 0.45;
+  const sX = hasValidRect(sourceRect)
+    ? sourceRect.left + sourceRect.width * 0.5
+    : window.innerWidth * 0.5;
+  const sY = hasValidRect(sourceRect)
+    ? sourceRect.top + sourceRect.height * 0.45
+    : window.innerHeight * 0.45;
   const eX = tRect.left + tRect.width * 0.5;
   const eY = tRect.top + tRect.height * 0.5;
 
@@ -62,26 +78,25 @@ export function triggerFlyRestore(
 ) {
   if (isMotionDisabled()) return;
 
-  let targetEl: HTMLElement | null = null;
-  if (targetSubjectId) {
-    const candidate = document.querySelector<HTMLElement>(
-      `[data-subject-id="${targetSubjectId}"]`,
-    );
-    if (candidate) {
-      const cRect = candidate.getBoundingClientRect();
-      if (cRect.width > 0 && cRect.height > 0) {
-        targetEl = candidate;
-      }
-    }
-  }
+  let targetEl: HTMLElement | null = targetSubjectId
+    ? findVisibleTarget(`[data-subject-id="${targetSubjectId}"]`)
+    : null;
   if (!targetEl) {
-    targetEl = document.querySelector<HTMLElement>('[data-subjects-target="true"]');
+    targetEl = findVisibleTarget('[data-subjects-target="true"]');
   }
 
   const tRect = targetEl?.getBoundingClientRect();
-  const sX = sourceRect ? sourceRect.left + sourceRect.width * 0.45 : window.innerWidth * 0.5;
-  const sY = sourceRect ? sourceRect.top + sourceRect.height * 0.5 : window.innerHeight * 0.5;
-  const eX = tRect ? tRect.left + Math.min(tRect.width * 0.45, 96) : 120;
+  const sX = hasValidRect(sourceRect)
+    ? sourceRect.left + sourceRect.width * 0.45
+    : window.innerWidth * 0.5;
+  const sY = hasValidRect(sourceRect)
+    ? sourceRect.top + sourceRect.height * 0.5
+    : window.innerHeight * 0.5;
+  const eX = tRect
+    ? tRect.width <= 120
+      ? tRect.left + tRect.width * 0.5
+      : tRect.left + Math.min(tRect.width * 0.45, 96)
+    : 120;
   const eY = tRect ? tRect.top + tRect.height * 0.5 : 260;
 
   const event: FxListener = {

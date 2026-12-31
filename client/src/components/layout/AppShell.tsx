@@ -65,7 +65,11 @@ import { createNote } from "../../lib/repositories/note-repo";
 import { runSyncCycle } from "../../lib/sync/sync-engine";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
-import { OrigamiFxOverlay, triggerFlyToTrash } from "../../features/skyward/OrigamiFxOverlay";
+import {
+  OrigamiFxOverlay,
+  findVisibleTarget,
+  triggerFlyToTrash,
+} from "../../features/skyward/OrigamiFxOverlay";
 import { LowPolyShatterOverlay } from "../../features/skyward/LowPolyShatterOverlay";
 import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
 import { AnimatedTrashIcon } from "../ui/AnimatedIcons";
@@ -74,7 +78,14 @@ import { EmptyState } from "../ui/EmptyState";
 import { GlassTooltip } from "../ui/GlassTooltip";
 import { SyncPill } from "../ui/SyncPill";
 
-type MobileTab = "subjects" | "curriculum" | "notes" | "deadlines" | "search" | "trash";
+type MobileTab =
+  | "subjects"
+  | "curriculum"
+  | "notes"
+  | "deadlines"
+  | "search"
+  | "trash"
+  | "settings";
 type DesktopView = "home" | "curriculum" | "workspace" | "trash" | "deadlines" | "settings";
 
 export interface AppShellProps {
@@ -283,9 +294,7 @@ export function AppShell({
 
   async function requestDeleteSubject(subject: Subject) {
     const originRect =
-      document
-        .querySelector<HTMLElement>(`[data-subject-id="${subject.id}"]`)
-        ?.getBoundingClientRect() ?? null;
+      findVisibleTarget(`[data-subject-id="${subject.id}"]`)?.getBoundingClientRect() ?? null;
     const counts = await getSubjectImpactCounts(subject.id);
     setDeleteDialog({
       title: `Chuyển "${subject.name}" vào Thùng rác?`,
@@ -304,9 +313,7 @@ export function AppShell({
 
   async function requestDeleteChapter(chapter: Chapter) {
     const originRect =
-      document
-        .querySelector<HTMLElement>(`[data-chapter-id="${chapter.id}"]`)
-        ?.getBoundingClientRect() ?? null;
+      findVisibleTarget(`[data-chapter-id="${chapter.id}"]`)?.getBoundingClientRect() ?? null;
     const counts = await getChapterImpactCounts(chapter.id);
     setDeleteDialog({
       title: `Chuyển "${chapter.title}" vào Thùng rác?`,
@@ -499,12 +506,12 @@ export function AppShell({
 
       {/* Mobile Top Bar */}
       <header
-        className="relative z-10 flex md:hidden items-center justify-between px-4 h-14 shrink-0 glass-sidebar"
+        className="relative z-10 flex md:hidden items-center justify-between gap-2 px-3 h-14 shrink-0 glass-sidebar"
         style={{
           borderBottom: "1px solid var(--glass-border-subtle)",
         }}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <BookOpen
             className="w-5 h-5"
             style={{ color: "var(--accent-primary)" }}
@@ -512,7 +519,7 @@ export function AppShell({
           />
           <span className="text-[16px] font-bold tracking-tight">Studa</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -522,15 +529,16 @@ export function AppShell({
                 void triggerSync();
               }
             }}
-            className="cursor-pointer bg-transparent border-0 p-0"
+            className="cursor-pointer bg-transparent border-0 p-0 shrink-0"
             aria-label="Đồng bộ dữ liệu"
           >
-            <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} />
+            <SyncPill status={syncStatus} pendingCount={pendingOutboxCount} compact />
           </button>
           <button
             type="button"
+            data-trash-target="true"
             onClick={() => setMobileTab("trash")}
-            className="w-9 h-9 flex items-center justify-center rounded-[6px] cursor-pointer"
+            className="w-8 h-8 relative flex items-center justify-center rounded-[8px] cursor-pointer"
             style={{
               backgroundColor:
                 mobileTab === "trash"
@@ -541,11 +549,22 @@ export function AppShell({
             aria-label="Mở thùng rác"
           >
             <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+            {(trashItems?.length ?? 0) > 0 ? (
+              <span
+                className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-1 rounded-full text-[9px] font-mono-num flex items-center justify-center"
+                style={{
+                  backgroundColor: "var(--status-danger)",
+                  color: "#FFFFFF",
+                }}
+              >
+                {(trashItems?.length ?? 0) > 99 ? "99+" : trashItems?.length}
+              </span>
+            ) : null}
           </button>
           <button
             type="button"
             onClick={onToggleFocusMode}
-            className="w-9 h-9 flex items-center justify-center rounded-[8px] cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-[8px] cursor-pointer"
             style={{
               color: focusMode ? "var(--text-muted)" : "var(--coral-punch)",
             }}
@@ -561,7 +580,7 @@ export function AppShell({
           <button
             type="button"
             onClick={onToggleTheme}
-            className="w-9 h-9 flex items-center justify-center rounded-[8px] cursor-pointer"
+            className="w-8 h-8 flex items-center justify-center rounded-[8px] cursor-pointer"
             style={{ color: "var(--text-secondary)" }}
             aria-label="Đổi giao diện Sáng / Tối"
           >
@@ -570,6 +589,20 @@ export function AppShell({
             ) : (
               <Sun className="w-4 h-4" strokeWidth={1.5} />
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileTab("settings")}
+            className="w-8 h-8 flex items-center justify-center rounded-[8px] cursor-pointer"
+            style={{
+              backgroundColor:
+                mobileTab === "settings" ? "var(--accent-soft)" : "transparent",
+              color:
+                mobileTab === "settings" ? "var(--accent-primary)" : "var(--text-secondary)",
+            }}
+            aria-label="Cài đặt"
+          >
+            <Settings className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
       </header>
@@ -1055,7 +1088,8 @@ export function AppShell({
               mobileTab === "notes" ||
               mobileTab === "trash" ||
               mobileTab === "deadlines" ||
-              mobileTab === "curriculum"
+              mobileTab === "curriculum" ||
+              mobileTab === "settings"
                 ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden bg-transparent"
                 : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto bg-transparent"
             }
@@ -1111,6 +1145,18 @@ export function AppShell({
               />
             ) : mobileTab === "search" ? (
               <SearchTabView onSelectResult={handleSelectSearchResult} />
+            ) : mobileTab === "settings" ? (
+              <SettingsView
+                userEmail={userEmail}
+                theme={theme}
+                focusMode={focusMode}
+                syncStatus={syncStatus}
+                pendingOutboxCount={pendingOutboxCount}
+                onToggleTheme={onToggleTheme}
+                onToggleFocusMode={onToggleFocusMode}
+                onTriggerSync={() => void triggerSync()}
+                onLogout={onLogout}
+              />
             ) : (
               <NoteListPanel
                 subject={activeSubjectEntry?.subject ?? null}
@@ -1148,8 +1194,9 @@ export function AppShell({
             <button
               key={id}
               type="button"
+              data-subjects-target={id === "subjects" ? true : undefined}
               onClick={() => setMobileTab(id)}
-              className="flex flex-col items-center justify-center gap-1 min-w-[64px] min-h-[44px] text-[12px] font-medium cursor-pointer"
+              className="flex flex-col items-center justify-center gap-1 min-w-[64px] min-h-[44px] text-[12px] font-medium cursor-pointer rounded-[10px]"
               style={{ color: active ? "var(--accent-primary)" : "var(--text-muted)" }}
             >
               <span className="relative">
