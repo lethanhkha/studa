@@ -532,8 +532,11 @@ export function AppShell({
             onClick={() => setMobileTab("trash")}
             className="w-9 h-9 flex items-center justify-center rounded-[6px] cursor-pointer"
             style={{
-              color:
-                mobileTab === "trash" ? "var(--accent-primary)" : "var(--text-secondary)",
+              backgroundColor:
+                mobileTab === "trash"
+                  ? "color-mix(in srgb, var(--status-danger) 15%, transparent)"
+                  : "transparent",
+              color: "var(--status-danger)",
             }}
             aria-label="Mở thùng rác"
           >
@@ -704,11 +707,14 @@ export function AppShell({
               className="group h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer transition-colors"
               style={{
                 backgroundColor:
-                  desktopView === "trash" ? "var(--accent-soft)" : "transparent",
-                color:
                   desktopView === "trash"
-                    ? "var(--accent-primary)"
-                    : "var(--text-secondary)",
+                    ? "color-mix(in srgb, var(--status-danger) 15%, transparent)"
+                    : "transparent",
+                border:
+                  desktopView === "trash"
+                    ? "1px solid color-mix(in srgb, var(--status-danger) 35%, transparent)"
+                    : "1px solid transparent",
+                color: "var(--status-danger)",
               }}
             >
               <span className="flex items-center gap-2">
@@ -719,8 +725,8 @@ export function AppShell({
                 <span
                   className="text-[11px] font-mono-num px-1.5 py-0.5 rounded-full"
                   style={{
-                    backgroundColor: "var(--bg-elevated)",
-                    color: "var(--text-muted)",
+                    backgroundColor: "color-mix(in srgb, var(--status-danger) 16%, transparent)",
+                    color: "var(--status-danger)",
                   }}
                 >
                   {trashItems?.length}
