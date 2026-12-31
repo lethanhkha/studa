@@ -53,6 +53,7 @@ export const noteSchema = z.object({
   contentJson: z.record(z.unknown()).default({ type: "doc", content: [] }),
   contentText: z.string().default(""),
   isPinned: z.boolean().default(false),
+  isArchived: z.boolean().default(false),
   isConflictCopy: z.boolean().default(false),
   conflictSourceId: z.string().uuid().nullable().default(null),
 });

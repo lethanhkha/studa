@@ -476,21 +476,29 @@ export function CurriculumManagerView({
                               </span>
                               {semester.isCurrent ? (
                                 <span
-                                  className="inline-flex items-center gap-1 text-[11px] font-semibold"
-                                  style={{ color: "var(--accent-primary)" }}
+                                  className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold"
+                                  style={{
+                                    backgroundColor: "var(--accent-soft)",
+                                    color: "var(--accent-primary)",
+                                    border: "1px solid var(--accent-primary)",
+                                  }}
                                 >
-                                  <Star className="w-3 h-3 fill-current" strokeWidth={1.8} />
+                                  <Star className="w-3 h-3 fill-current" strokeWidth={1.9} />
                                   Hiện tại
                                 </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => void updateSemester(semester.id, { isCurrent: true })}
-                                  className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer bg-transparent border-0 p-0 hover:underline"
-                                  style={{ color: "var(--text-muted)" }}
+                                  className="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold cursor-pointer transition-transform active:scale-[0.98]"
+                                  style={{
+                                    backgroundColor: "var(--coral-soft)",
+                                    color: "var(--coral-punch)",
+                                    border: "1px solid var(--coral-punch)",
+                                  }}
                                   title="Đặt làm học kỳ hiện tại"
                                 >
-                                  <Star className="w-3 h-3" strokeWidth={1.6} />
+                                  <Star className="w-3 h-3" strokeWidth={2} />
                                   Đặt hiện tại
                                 </button>
                               )}

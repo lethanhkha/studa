@@ -69,6 +69,7 @@ function serializeNote(row: typeof notes.$inferSelect): Note {
     contentJson: (row.contentJson ?? { type: "doc", content: [] }) as Record<string, unknown>,
     contentText: row.contentText,
     isPinned: row.isPinned,
+    isArchived: row.isArchived,
     isConflictCopy: row.isConflictCopy,
     conflictSourceId: row.conflictSourceId,
     version: row.version,
@@ -222,6 +223,7 @@ export async function applySyncPush(
           contentJson: incomingContentJson,
           contentText: incomingContentText,
           isPinned: Boolean(p.isPinned),
+          isArchived: Boolean(p.isArchived),
           isConflictCopy: Boolean(p.isConflictCopy),
           conflictSourceId:
             typeof p.conflictSourceId === "string" ? p.conflictSourceId : null,
@@ -250,6 +252,7 @@ export async function applySyncPush(
             : ((existing.contentJson ?? { type: "doc", content: [] }) as Record<string, unknown>);
           const winningText = incomingWins ? incomingContentText : existing.contentText;
           const winningPinned = incomingWins ? Boolean(p.isPinned) : existing.isPinned;
+          const winningArchived = incomingWins ? Boolean(p.isArchived) : existing.isArchived;
           const winningUpdatedAt = incomingWins ? incomingUpdatedAt : existing.updatedAt;
 
           const losingTitle = incomingWins ? existing.title : incomingTitle;
@@ -265,6 +268,7 @@ export async function applySyncPush(
               contentJson: winningJson,
               contentText: winningText,
               isPinned: winningPinned,
+              isArchived: winningArchived,
               version: existing.version + 1,
               updatedAt: new Date(Math.max(serverNow.getTime(), winningUpdatedAt.getTime())),
               deletedAt: incomingWins ? deletedAt : existing.deletedAt,
@@ -283,6 +287,7 @@ export async function applySyncPush(
               contentJson: losingJson,
               contentText: losingText,
               isPinned: false,
+              isArchived: false,
               isConflictCopy: true,
               conflictSourceId: existing.id,
               version: 1,
@@ -313,6 +318,7 @@ export async function applySyncPush(
               contentJson: incomingContentJson,
               contentText: incomingContentText,
               isPinned: p.isPinned === undefined ? existing.isPinned : Boolean(p.isPinned),
+              isArchived: p.isArchived === undefined ? existing.isArchived : Boolean(p.isArchived),
               isConflictCopy:
                 p.isConflictCopy === undefined
                   ? existing.isConflictCopy

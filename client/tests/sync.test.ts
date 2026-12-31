@@ -60,6 +60,7 @@ describe("S6 Client Sync Engine — TC-13 & TC-15", () => {
               contentJson: { type: "doc", content: [] },
               contentText: "Đồng bộ thành công",
               isPinned: false,
+              isArchived: false,
               isConflictCopy: false,
               conflictSourceId: null,
               version: 1,

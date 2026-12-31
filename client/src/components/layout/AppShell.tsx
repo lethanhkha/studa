@@ -39,6 +39,7 @@ import {
 import { SemesterPicker } from "../../features/tree/SemesterPicker";
 import { SubjectTree } from "../../features/tree/SubjectTree";
 import {
+  useAllSubjectsWithStats,
   usePendingOutboxCount,
   useSemesters,
   useSubjectTree,
@@ -101,6 +102,7 @@ export function AppShell({
   const [reLoginOpen, setReLoginOpen] = useState(false);
   const [remoteSyncStatus, setRemoteSyncStatus] = useState<SyncStatus>("synced");
   const pendingSemesterIdRef = useRef<string | null>(null);
+  const syncInFlightRef = useRef(false);
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
@@ -126,9 +128,19 @@ export function AppShell({
   const semesterRows = useSemesters(showArchived);
   const semesters = useMemo(() => semesterRows ?? [], [semesterRows]);
   const tree = useSubjectTree(selectedSemesterId);
+  const allSubjectsStats = useAllSubjectsWithStats();
   const trashItems = useTrashItems();
   const pendingOutboxCount = usePendingOutboxCount();
   const { totalIncomplete: reminderCount, overdueCount } = useUpcomingReminderCount();
+
+  const allSubjectsForMove = useMemo(() => {
+    const semNameMap = new Map(semesters.map((s) => [s.id, s.name]));
+    return (allSubjectsStats?.subjects ?? []).map((sub) => ({
+      id: sub.id,
+      name: sub.name,
+      semesterName: semNameMap.get(sub.semesterId) ?? "Học kỳ",
+    }));
+  }, [allSubjectsStats?.subjects, semesters]);
 
   useEffect(() => {
     const handleGlobalKey = (event: KeyboardEvent) => {
@@ -214,19 +226,37 @@ export function AppShell({
         : remoteSyncStatus;
 
   async function triggerSync() {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     setRemoteSyncStatus("syncing");
-    const result = await runSyncCycle();
-    setRemoteSyncStatus(result.status);
+    try {
+      const result = await runSyncCycle();
+      setRemoteSyncStatus(result.status);
+    } finally {
+      syncInFlightRef.current = false;
+    }
   }
 
   useEffect(() => {
-    void runSyncCycle().then((result) => setRemoteSyncStatus(result.status));
+    void triggerSync();
     const handleOnline = () => {
-      void runSyncCycle().then((result) => setRemoteSyncStatus(result.status));
+      void triggerSync();
     };
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
   }, []);
+
+  // Auto-sync background debounce when local outbox has pending changes
+  useEffect(() => {
+    if (pendingOutboxCount === 0) return;
+    if (remoteSyncStatus === "auth_required" || remoteSyncStatus === "syncing") return;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+
+    const timer = window.setTimeout(() => {
+      void triggerSync();
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [pendingOutboxCount, remoteSyncStatus]);
 
   async function requestDeleteSemester(semester: Semester) {
     const counts = await getSemesterImpactCounts(semester.id);
@@ -325,6 +355,9 @@ export function AppShell({
             }}
             onToggleArchive={async (sem) => {
               await updateSemester(sem.id, { isArchived: !sem.isArchived });
+            }}
+            onSetCurrent={async (sem) => {
+              await updateSemester(sem.id, { isCurrent: true });
             }}
           />
         </div>
@@ -730,6 +763,11 @@ export function AppShell({
             onCreateNote={() => {
               void handleCreateNote();
             }}
+            onOpenSubjectOverview={() => {
+              setSelectedNoteId(null);
+              setSelectedChapterId(null);
+              setDesktopView("workspace");
+            }}
           />
         </section>
       ) : null}
@@ -751,6 +789,28 @@ export function AppShell({
               noteId={selectedNoteId}
               subjectName={activeSubjectEntry.subject.name}
               chapters={activeSubjectEntry.chapters}
+              theme={theme}
+              focusMode={focusMode}
+              allSubjects={allSubjectsForMove}
+              onOpenSubjectOverview={() => {
+                setSelectedNoteId(null);
+                setSelectedChapterId(null);
+                setDesktopView("workspace");
+              }}
+              onOpenChapterOverview={(chapterId) => {
+                setSelectedNoteId(null);
+                setSelectedChapterId(chapterId);
+                setDesktopView("workspace");
+              }}
+              onMovedToSubject={(targetSubjectId, movedNoteId) => {
+                const targetSub = allSubjectsStats?.subjects.find((s) => s.id === targetSubjectId);
+                if (targetSub) {
+                  setSelectedSemesterId(targetSub.semesterId);
+                  setSelectedSubjectId(targetSub.id);
+                  setSelectedChapterId(null);
+                  setSelectedNoteId(movedNoteId);
+                }
+              }}
               onOpenConflictSource={(sourceId) => {
                 void handleOpenNoteById(sourceId);
               }}

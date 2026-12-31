@@ -1,5 +1,5 @@
 import type { Note } from "@studa/shared";
-import { Pin } from "lucide-react";
+import { Archive, Pin } from "lucide-react";
 import { PaperTiltCard } from "../skyward/PaperTiltCard";
 
 export interface NoteCardProps {
@@ -81,11 +81,25 @@ export function NoteCard({ note, selected, chapterTitle, onSelect }: NoteCardPro
           {excerpt}
         </p>
 
-        <div
-          className="text-[11px] font-mono-num mt-2"
-          style={{ color: "var(--text-muted)" }}
-        >
-          {updatedAt}
+        <div className="flex items-center justify-between gap-2 mt-2">
+          <div
+            className="text-[11px] font-mono-num"
+            style={{ color: "var(--text-muted)" }}
+          >
+            {updatedAt}
+          </div>
+          {note.isArchived ? (
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold"
+              style={{
+                backgroundColor: "var(--coral-soft)",
+                color: "var(--coral-punch)",
+              }}
+            >
+              <Archive className="w-2.5 h-2.5" strokeWidth={1.8} />
+              Lưu trữ
+            </span>
+          ) : null}
         </div>
       </button>
     </PaperTiltCard>

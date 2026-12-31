@@ -1,11 +1,12 @@
 import { SUBJECT_COLORS, type Chapter, type Subject } from "@studa/shared";
-import { FileText, FolderOpen, Plus } from "lucide-react";
+import { Archive, FileText, FolderOpen, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
 import { NoteCard } from "./NoteCard";
-import { useNotesList } from "./useNotes";
+import { useArchivedNotesCount, useNotesList } from "./useNotes";
 
 export interface NoteListPanelProps {
   subject: Subject | null;
@@ -14,6 +15,7 @@ export interface NoteListPanelProps {
   selectedNoteId: string | null;
   onSelectNote: (noteId: string) => void;
   onCreateNote: () => void;
+  onOpenSubjectOverview?: () => void;
 }
 
 export function NoteListPanel({
@@ -23,8 +25,16 @@ export function NoteListPanel({
   selectedNoteId,
   onSelectNote,
   onCreateNote,
+  onOpenSubjectOverview,
 }: NoteListPanelProps) {
-  const notes = useNotesList(subject?.id ?? null, chapter?.id ?? null);
+  const [showArchivedNotes, setShowArchivedNotes] = useState(false);
+
+  useEffect(() => {
+    setShowArchivedNotes(false);
+  }, [subject?.id]);
+
+  const notes = useNotesList(subject?.id ?? null, chapter?.id ?? null, showArchivedNotes);
+  const archivedCount = useArchivedNotesCount(subject?.id ?? null, chapter?.id ?? null);
   const chapterTitleMap = new Map(chapters.map((item) => [item.id, item.title]));
 
   const heading = chapter?.title ?? subject?.name ?? "Chưa chọn môn học";
@@ -35,9 +45,14 @@ export function NoteListPanel({
         className="px-4 pt-4 pb-3 flex items-start justify-between gap-2 shrink-0"
         style={{ borderBottom: "1px solid var(--border-subtle)" }}
       >
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            {subject ? (
+        {subject && onOpenSubjectOverview ? (
+          <button
+            type="button"
+            onClick={onOpenSubjectOverview}
+            className="min-w-0 text-left -ml-1.5 px-1.5 py-0.5 rounded-[8px] cursor-pointer transition-colors hover:bg-[var(--bg-elevated)] bg-transparent border-0"
+            title="Quay về tổng quan môn học"
+          >
+            <div className="flex items-center gap-1.5">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{
@@ -45,22 +60,49 @@ export function NoteListPanel({
                     SUBJECT_COLORS[subject.colorToken] ?? SUBJECT_COLORS.cobalt,
                 }}
               />
-            ) : null}
-            <div
-              className="text-[11px] font-semibold uppercase tracking-wider truncate"
-              style={{ color: "var(--text-muted)" }}
-            >
-              {subject?.code ? subject.code : "Ghi chú"}
+              <div
+                className="text-[11px] font-semibold uppercase tracking-wider truncate"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {subject.code ? subject.code : "Ghi chú"}
+              </div>
             </div>
+            <h2
+              className="text-[14px] font-semibold truncate mt-0.5 hover:underline"
+              style={{ color: "var(--text-primary)" }}
+              title={`Quay về tổng quan ${heading}`}
+            >
+              {heading}
+            </h2>
+          </button>
+        ) : (
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              {subject ? (
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor:
+                      SUBJECT_COLORS[subject.colorToken] ?? SUBJECT_COLORS.cobalt,
+                  }}
+                />
+              ) : null}
+              <div
+                className="text-[11px] font-semibold uppercase tracking-wider truncate"
+                style={{ color: "var(--text-muted)" }}
+              >
+                {subject?.code ? subject.code : "Ghi chú"}
+              </div>
+            </div>
+            <h2
+              className="text-[14px] font-semibold truncate mt-0.5"
+              style={{ color: "var(--text-primary)" }}
+              title={heading}
+            >
+              {heading}
+            </h2>
           </div>
-          <h2
-            className="text-[14px] font-semibold truncate mt-0.5"
-            style={{ color: "var(--text-primary)" }}
-            title={heading}
-          >
-            {heading}
-          </h2>
-        </div>
+        )}
         <div className="relative shrink-0">
           {subject ? (
             <OrigamiPlaneCompanion
@@ -81,6 +123,29 @@ export function NoteListPanel({
           </Button>
         </div>
       </div>
+
+      {subject && (archivedCount > 0 || showArchivedNotes) ? (
+        <div
+          className="px-3 py-2 flex items-center justify-between gap-2 shrink-0"
+          style={{ borderBottom: "1px solid var(--border-subtle)" }}
+        >
+          <button
+            type="button"
+            onClick={() => setShowArchivedNotes((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer"
+            style={{
+              backgroundColor: showArchivedNotes ? "var(--coral-soft)" : "var(--bg-elevated)",
+              color: showArchivedNotes ? "var(--coral-punch)" : "var(--text-secondary)",
+              border: `1px solid ${showArchivedNotes ? "var(--coral-punch)" : "var(--border-subtle)"}`,
+            }}
+          >
+            <Archive className="w-3 h-3" strokeWidth={1.7} />
+            {showArchivedNotes
+              ? `Đang hiện đã lưu trữ (${archivedCount})`
+              : `Xem ghi chú đã lưu trữ (${archivedCount})`}
+          </button>
+        </div>
+      ) : null}
 
       {!subject ? (
         <div className="flex-1 flex items-center justify-center">

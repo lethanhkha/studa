@@ -1,5 +1,5 @@
 import type { Semester } from "@studa/shared";
-import { Archive, ArchiveRestore, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, Plus, Star } from "lucide-react";
 
 export interface SemesterPickerProps {
   semesters: Semester[];
@@ -9,6 +9,7 @@ export interface SemesterPickerProps {
   onToggleShowArchived: () => void;
   onCreate: () => void;
   onToggleArchive: (semester: Semester) => void;
+  onSetCurrent: (semester: Semester) => void;
 }
 
 export function SemesterPicker({
@@ -19,6 +20,7 @@ export function SemesterPicker({
   onToggleShowArchived,
   onCreate,
   onToggleArchive,
+  onSetCurrent,
 }: SemesterPickerProps) {
   const current = semesters.find((s) => s.id === selectedId) ?? null;
 
@@ -63,16 +65,36 @@ export function SemesterPicker({
         </button>
       </div>
 
-      <div className="flex items-center justify-between px-0.5">
-        <button
-          type="button"
-          onClick={onToggleShowArchived}
-          className="text-[11px] font-medium cursor-pointer"
-          style={{ color: "var(--text-muted)" }}
-        >
-          {showArchived ? "Ẩn học kỳ lưu trữ" : "Hiện học kỳ lưu trữ"}
-        </button>
-        {current ? (
+      {current ? (
+        <div className="flex items-center justify-between gap-1.5 px-0.5 pt-0.5">
+          {current.isCurrent ? (
+            <span
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[8px] text-[11px] font-semibold"
+              style={{
+                backgroundColor: "var(--accent-soft)",
+                color: "var(--accent-primary)",
+                border: "1px solid var(--accent-primary)",
+              }}
+            >
+              <Star className="w-3 h-3 fill-current" strokeWidth={1.9} />
+              Học kỳ hiện tại
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onSetCurrent(current)}
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[8px] text-[11px] font-semibold cursor-pointer transition-transform active:scale-[0.98]"
+              style={{
+                backgroundColor: "var(--coral-soft)",
+                color: "var(--coral-punch)",
+                border: "1px solid var(--coral-punch)",
+              }}
+              title="Đặt học kỳ này làm học kỳ hiện tại"
+            >
+              <Star className="w-3 h-3" strokeWidth={2} />
+              Đặt làm kỳ hiện tại
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onToggleArchive(current)}
@@ -92,7 +114,18 @@ export function SemesterPicker({
               </>
             )}
           </button>
-        ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex items-center justify-between px-0.5">
+        <button
+          type="button"
+          onClick={onToggleShowArchived}
+          className="text-[11px] font-medium cursor-pointer"
+          style={{ color: "var(--text-muted)" }}
+        >
+          {showArchived ? "Ẩn học kỳ lưu trữ" : "Hiện học kỳ lưu trữ"}
+        </button>
       </div>
     </div>
   );

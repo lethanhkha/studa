@@ -11,6 +11,7 @@ import { studaDb, type SyncOutboxItem } from "../db/studa-db";
 export interface NoteScope {
   subjectId: string;
   chapterId?: string | null;
+  includeArchived?: boolean;
 }
 
 export interface MoveNoteTarget {
@@ -68,6 +69,7 @@ export async function createNote(input: CreateNoteInput): Promise<Note> {
     contentJson: input.contentJson ?? { type: "doc", content: [] },
     contentText: input.contentText ?? "",
     isPinned: input.isPinned ?? false,
+    isArchived: input.isArchived ?? false,
     isConflictCopy: false,
     conflictSourceId: null,
     version: 1,
@@ -98,6 +100,7 @@ export async function updateNote(id: string, patch: UpdateNoteInput): Promise<No
       ...(patch.contentJson !== undefined ? { contentJson: patch.contentJson } : {}),
       ...(patch.contentText !== undefined ? { contentText: patch.contentText } : {}),
       ...(patch.isPinned !== undefined ? { isPinned: patch.isPinned } : {}),
+      ...(patch.isArchived !== undefined ? { isArchived: patch.isArchived } : {}),
       version: existing.version + 1,
       updatedAt: ts,
     };
@@ -117,6 +120,27 @@ export async function toggleNotePin(id: string): Promise<Note> {
     const updated: Note = {
       ...existing,
       isPinned: !existing.isPinned,
+      version: existing.version + 1,
+      updatedAt: ts,
+    };
+    await studaDb.notes.put(updated);
+    await enqueue("notes", id, "upsert", updated, existing.version, ts);
+    return updated;
+  });
+}
+
+export async function toggleNoteArchive(id: string): Promise<Note> {
+  const ts = nowIso();
+  return studaDb.transaction("rw", studaDb.notes, studaDb.syncOutbox, async () => {
+    const existing = await studaDb.notes.get(id);
+    if (!existing) {
+      throw new Error("Không tìm thấy ghi chú.");
+    }
+    const nextArchived = !existing.isArchived;
+    const updated: Note = {
+      ...existing,
+      isArchived: nextArchived,
+      isPinned: nextArchived ? false : existing.isPinned,
       version: existing.version + 1,
       updatedAt: ts,
     };
@@ -170,7 +194,9 @@ export async function listNotesForScope(scope: NoteScope): Promise<Note[]> {
     .equals(scope.subjectId)
     .filter(
       (note) =>
-        !note.deletedAt && (scope.chapterId === undefined || note.chapterId === scope.chapterId),
+        !note.deletedAt &&
+        (scope.includeArchived ? true : !note.isArchived) &&
+        (scope.chapterId === undefined || note.chapterId === scope.chapterId),
     )
     .toArray();
 
@@ -180,6 +206,21 @@ export async function listNotesForScope(scope: NoteScope): Promise<Note[]> {
     }
     return b.updatedAt.localeCompare(a.updatedAt);
   });
+}
+
+export async function countArchivedNotesForScope(
+  scope: Omit<NoteScope, "includeArchived">,
+): Promise<number> {
+  return studaDb.notes
+    .where("subjectId")
+    .equals(scope.subjectId)
+    .filter(
+      (note) =>
+        !note.deletedAt &&
+        Boolean(note.isArchived) &&
+        (scope.chapterId === undefined || note.chapterId === scope.chapterId),
+    )
+    .count();
 }
 
 export async function findOrCreateTag(input: CreateTagInput): Promise<Tag> {

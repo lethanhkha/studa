@@ -92,6 +92,7 @@ describe("S3 Attachments — TC-08 & TC-09", () => {
         content_json jsonb NOT NULL DEFAULT '{}'::jsonb,
         content_text text NOT NULL DEFAULT '',
         is_pinned boolean NOT NULL DEFAULT false,
+        is_archived boolean NOT NULL DEFAULT false,
         is_conflict_copy boolean NOT NULL DEFAULT false,
         conflict_source_id uuid,
         version integer NOT NULL DEFAULT 1,

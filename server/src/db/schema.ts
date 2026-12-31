@@ -110,6 +110,7 @@ export const notes = pgTable(
       .default({ type: "doc", content: [] }),
     contentText: text("content_text").notNull().default(""),
     isPinned: boolean("is_pinned").notNull().default(false),
+    isArchived: boolean("is_archived").notNull().default(false),
     isConflictCopy: boolean("is_conflict_copy").notNull().default(false),
     conflictSourceId: uuid("conflict_source_id"),
     version: integer("version").notNull().default(1),

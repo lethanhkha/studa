@@ -7,6 +7,7 @@ export const createNoteInputSchema = z.object({
   contentJson: z.record(z.unknown()).optional(),
   contentText: z.string().optional(),
   isPinned: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
 });
 
 export type CreateNoteInput = z.infer<typeof createNoteInputSchema>;
@@ -17,6 +18,7 @@ export const updateNoteInputSchema = z.object({
   contentJson: z.record(z.unknown()).optional(),
   contentText: z.string().optional(),
   isPinned: z.boolean().optional(),
+  isArchived: z.boolean().optional(),
 });
 
 export type UpdateNoteInput = z.infer<typeof updateNoteInputSchema>;

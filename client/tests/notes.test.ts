@@ -18,8 +18,10 @@ import {
   removeTagFromNote,
   slugifyTag,
   softDeleteNote,
+  toggleNoteArchive,
   toggleNotePin,
   updateNote,
+  countArchivedNotesForScope,
 } from "../src/lib/repositories/note-repo";
 
 function makeDoc() {
@@ -201,5 +203,35 @@ describe("S2 Notes Editor & Repository — TC-06 & TC-07", () => {
       noteB.id,
     );
     expect(await listTrashItems()).toHaveLength(0);
+  });
+
+  it("archives and restores a note while hiding it from default list and queueing syncOutbox", async () => {
+    const sem = await createSemester({ name: "HK1 2026-2027", isCurrent: true });
+    const subject = await createSubject({ semesterId: sem.id, name: "Công nghệ mới" });
+    const note = await createNote({
+      subjectId: subject.id,
+      title: "Ghi chú ôn tập",
+      isPinned: true,
+    });
+
+    await studaDb.syncOutbox.clear();
+
+    const archived = await toggleNoteArchive(note.id);
+    expect(archived.isArchived).toBe(true);
+    expect(archived.isPinned).toBe(false);
+
+    expect(await listNotesForScope({ subjectId: subject.id })).toHaveLength(0);
+    expect(
+      (await listNotesForScope({ subjectId: subject.id, includeArchived: true })).map((n) => n.id),
+    ).toEqual([note.id]);
+    expect(await countArchivedNotesForScope({ subjectId: subject.id })).toBe(1);
+    expect(await studaDb.syncOutbox.count()).toBe(1);
+
+    const unarchived = await toggleNoteArchive(note.id);
+    expect(unarchived.isArchived).toBe(false);
+    expect((await listNotesForScope({ subjectId: subject.id })).map((n) => n.id)).toEqual([
+      note.id,
+    ]);
+    expect(await countArchivedNotesForScope({ subjectId: subject.id })).toBe(0);
   });
 });

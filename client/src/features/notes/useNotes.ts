@@ -3,6 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { studaDb } from "../../lib/db/studa-db";
 import {
+  countArchivedNotesForScope,
   getNoteTags,
   listNotesForScope,
   updateNote,
@@ -15,6 +16,7 @@ export type NoteSaveStatus = "idle" | "saving" | "saved";
 export function useNotesList(
   subjectId: string | null,
   chapterId?: string | null,
+  includeArchived = false,
 ): Note[] | undefined {
   return useLiveQuery(async () => {
     if (!subjectId) {
@@ -23,8 +25,26 @@ export function useNotesList(
     return listNotesForScope({
       subjectId,
       chapterId: chapterId ?? undefined,
+      includeArchived,
     });
-  }, [subjectId, chapterId]);
+  }, [subjectId, chapterId, includeArchived]);
+}
+
+export function useArchivedNotesCount(
+  subjectId: string | null,
+  chapterId?: string | null,
+): number {
+  return (
+    useLiveQuery(async () => {
+      if (!subjectId) {
+        return 0;
+      }
+      return countArchivedNotesForScope({
+        subjectId,
+        chapterId: chapterId ?? undefined,
+      });
+    }, [subjectId, chapterId]) ?? 0
+  );
 }
 
 export function useNoteById(noteId: string | null): Note | null | undefined {

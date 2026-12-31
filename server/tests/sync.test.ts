@@ -77,6 +77,7 @@ describe("S6 Delta Sync & Conflict Copy — TC-13 & TC-14", () => {
         content_json jsonb NOT NULL DEFAULT '{}'::jsonb,
         content_text text NOT NULL DEFAULT '',
         is_pinned boolean NOT NULL DEFAULT false,
+        is_archived boolean NOT NULL DEFAULT false,
         is_conflict_copy boolean NOT NULL DEFAULT false,
         conflict_source_id uuid,
         version integer NOT NULL DEFAULT 1,
@@ -287,5 +288,61 @@ describe("S6 Delta Sync & Conflict Copy — TC-13 & TC-14", () => {
     expect(bodyB.conflicts[0]?.conflictCopy.contentText).toBe("Bản offline từ Android (T+1)");
     expect(bodyB.conflicts[0]?.conflictCopy.isConflictCopy).toBe(true);
     expect(bodyB.conflicts[0]?.conflictCopy.conflictSourceId).toBe(noteId);
+  });
+
+  it("syncs note isArchived flag round-trip via push and pull", async () => {
+    const semId = crypto.randomUUID();
+    const subId = crypto.randomUUID();
+    const noteId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const push = await app.request("/api/v1/sync/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearerToken}` },
+      body: JSON.stringify({
+        changes: [
+          {
+            entity: "semesters",
+            entityId: semId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: { id: semId, name: "HK8", isCurrent: true, version: 1, createdAt: now, updatedAt: now },
+          },
+          {
+            entity: "subjects",
+            entityId: subId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: { id: subId, semesterId: semId, name: "CNM", version: 1, createdAt: now, updatedAt: now },
+          },
+          {
+            entity: "notes",
+            entityId: noteId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: {
+              id: noteId,
+              subjectId: subId,
+              title: "Ghi chú lưu trữ",
+              contentJson: { type: "doc", content: [] },
+              contentText: "Nội dung đã xong",
+              isArchived: true,
+              version: 1,
+              createdAt: now,
+              updatedAt: now,
+            },
+          },
+        ],
+      }),
+    });
+    expect(push.status).toBe(200);
+
+    const pull = await app.request("/api/v1/sync/pull?limit=200", {
+      headers: { Authorization: `Bearer ${bearerToken}` },
+    });
+    expect(pull.status).toBe(200);
+    const body = (await pull.json()) as SyncPullResponse;
+    const pulledNote = body.records.notes.find((n) => n.id === noteId);
+    expect(pulledNote?.isArchived).toBe(true);
   });
 });
