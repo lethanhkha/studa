@@ -6,6 +6,7 @@ export type SkywardSceneVariant = "fullscreen" | "workspace" | "mini";
 export interface SkywardScene3DProps {
   variant: SkywardSceneVariant;
   theme: "light" | "dark";
+  cameraShift?: number;
 }
 
 function createPaperPlaneMesh(colorHex: number, creaseHex: number, scale = 1): THREE.Group {
@@ -226,8 +227,17 @@ function createStarField(count: number, colorHex: number): THREE.Points {
   return new THREE.Points(geo, mat);
 }
 
-export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) {
+export default function SkywardScene3D({
+  variant,
+  theme,
+  cameraShift = 0,
+}: SkywardScene3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const cameraShiftRef = useRef(cameraShift);
+
+  useEffect(() => {
+    cameraShiftRef.current = cameraShift;
+  }, [cameraShift]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -398,6 +408,7 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
 
       world.rotation.y += (pointerX * 0.14 - world.rotation.y) * 0.04;
       world.rotation.x += (pointerY * 0.07 - world.rotation.x) * 0.04;
+      camera.position.x += (cameraShiftRef.current - camera.position.x) * 0.045;
 
       if (stars) {
         stars.rotation.z = t * 0.012;

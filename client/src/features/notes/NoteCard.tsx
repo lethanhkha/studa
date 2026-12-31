@@ -34,12 +34,12 @@ export function NoteCard({ note, selected, chapterTitle, onSelect }: NoteCardPro
   const updatedAt = formatUpdatedAt(note.updatedAt);
 
   return (
-    <PaperTiltCard maxTilt={4}>
+    <PaperTiltCard maxTilt={4} className="motion-safe-card">
       <button
         type="button"
         onClick={() => onSelect(note.id)}
         aria-current={selected ? "true" : undefined}
-        className="relative w-full text-left rounded-[12px] px-4 py-3 transition-colors cursor-pointer overflow-hidden glass-card"
+        className="relative w-full text-left rounded-[12px] px-4 py-3 cursor-pointer overflow-hidden glass-card motion-card-surface"
         style={{
           backgroundColor: selected ? "var(--glass-card-active-bg)" : "var(--glass-card-bg)",
           border: `1.5px solid ${selected ? "var(--accent-primary)" : "var(--glass-border-subtle)"}`,

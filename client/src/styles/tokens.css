@@ -58,6 +58,16 @@
   --glass-filter: blur(14px) saturate(180%) brightness(1.04);
   --glass-sheet-filter: blur(16px) saturate(175%) brightness(1.03);
   --glass-shadow: 0 12px 34px rgba(14, 116, 144, 0.12);
+
+  /* Motion System — Aerodynamic Paper & Crystal Glass */
+  --dur-micro: 140ms;
+  --dur-medium: 240ms;
+  --dur-macro: 340ms;
+  --dur-exit: 160ms;
+  --ease-paper-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-paper-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 [data-theme="dark"] {

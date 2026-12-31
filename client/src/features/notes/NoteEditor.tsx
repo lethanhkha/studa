@@ -520,9 +520,9 @@ function NoteEditorInner({
       <div className="relative flex-1 min-h-0 overflow-y-auto bg-transparent">
         <div className="relative z-10 px-3 md:px-6 py-4 md:py-7">
           <div
-            className="studa-editor relative w-full max-w-[780px] mx-auto rounded-[18px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden glass-sheet"
+            className="studa-editor relative w-full max-w-[780px] mx-auto rounded-[18px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden glass-sheet motion-sheet-unfold"
           >
-            {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
+            {note.isPinned ? <span className="paper-dog-ear motion-dog-ear" aria-hidden="true" /> : null}
             {note.isArchived ? (
               <div
                 className="mb-4 px-3.5 py-2.5 rounded-[10px] flex items-center justify-between gap-3 text-[12px] font-medium"

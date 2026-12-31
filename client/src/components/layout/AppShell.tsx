@@ -440,6 +440,19 @@ export function AppShell({
   const mobileNoteActive =
     mobileTab === "notes" && selectedNoteId !== null && activeSubjectEntry !== null;
 
+  const cameraShift =
+    desktopView === "home"
+      ? 0
+      : desktopView === "curriculum"
+        ? 0.65
+        : desktopView === "workspace"
+          ? -0.45
+          : desktopView === "deadlines"
+            ? 0.4
+            : desktopView === "trash"
+              ? -0.6
+              : 0.25;
+
   return (
     <div
       className={`relative h-full w-full flex flex-col md:flex-row overflow-hidden ${
@@ -452,7 +465,12 @@ export function AppShell({
     >
       {/* Single Persistent Full-Page 3D Origami Sky Backdrop */}
       <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <SkywardSceneLoader variant="workspace" theme={theme} disabled={focusMode} />
+        <SkywardSceneLoader
+          variant="workspace"
+          theme={theme}
+          disabled={focusMode}
+          cameraShift={cameraShift}
+        />
       </div>
       <div
         className="fixed inset-0 z-0 pointer-events-none"
@@ -842,7 +860,10 @@ export function AppShell({
 
         {/* Desktop Views */}
         {!desktopNoteActive ? (
-          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto bg-transparent">
+          <div
+            key={`${desktopView}-${selectedSubjectId ?? "none"}`}
+            className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto bg-transparent motion-view-enter"
+          >
             {desktopView === "home" ? (
               <StudyHomeView
                 activeSemesterId={selectedSemesterId}

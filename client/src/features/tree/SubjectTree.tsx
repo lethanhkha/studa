@@ -5,7 +5,6 @@ import {
   type SubjectColorToken,
 } from "@studa/shared";
 import {
-  ChevronDown,
   ChevronRight,
   FolderPlus,
   Pencil,
@@ -135,11 +134,12 @@ export function SubjectTree({
                 style={{ color: "var(--text-muted)" }}
                 aria-label={isExpanded ? "Thu gọn môn học" : "Mở rộng môn học"}
               >
-                {isExpanded ? (
-                  <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />
-                ) : (
-                  <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-                )}
+                <ChevronRight
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    isExpanded ? "rotate-90" : "rotate-0"
+                  }`}
+                  strokeWidth={1.5}
+                />
               </button>
 
               <button
@@ -188,65 +188,67 @@ export function SubjectTree({
               </div>
             </div>
 
-            {isExpanded ? (
-              <div className="pl-6 flex flex-col gap-0.5 mt-0.5">
-                {chapters.map((chapter) => {
-                  const isActive = selectedChapterId === chapter.id;
-                  return (
-                    <div
-                      key={chapter.id}
-                      className="group/ch flex items-center gap-1 h-8 px-2 rounded-[6px]"
-                      style={{
-                        backgroundColor: isActive
-                          ? "var(--accent-soft)"
-                          : "transparent",
-                        color: isActive
-                          ? "var(--accent-primary)"
-                          : "var(--text-secondary)",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectChapter(subject.id, chapter.id)}
-                        className="flex-1 min-w-0 text-left text-[13px] truncate cursor-pointer"
-                        style={{ fontWeight: isActive ? 600 : 400 }}
+            <div className="motion-accordion" data-open={isExpanded}>
+              <div className="motion-accordion-inner">
+                <div className="pl-6 flex flex-col gap-0.5 mt-0.5">
+                  {chapters.map((chapter) => {
+                    const isActive = selectedChapterId === chapter.id;
+                    return (
+                      <div
+                        key={chapter.id}
+                        className="group/ch flex items-center gap-1 h-8 px-2 rounded-[6px] transition-colors duration-150"
+                        style={{
+                          backgroundColor: isActive
+                            ? "var(--accent-soft)"
+                            : "transparent",
+                          color: isActive
+                            ? "var(--accent-primary)"
+                            : "var(--text-secondary)",
+                        }}
                       >
-                        {chapter.title}
-                      </button>
-                      <div className="hidden group-hover/ch:flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => onEditChapter(chapter)}
-                          className="p-0.5 cursor-pointer"
-                          style={{ color: "var(--text-muted)" }}
-                          aria-label="Sửa chương"
+                          onClick={() => onSelectChapter(subject.id, chapter.id)}
+                          className="flex-1 min-w-0 text-left text-[13px] truncate cursor-pointer"
+                          style={{ fontWeight: isActive ? 600 : 400 }}
                         >
-                          <Pencil className="w-3 h-3" strokeWidth={1.5} />
+                          {chapter.title}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteChapter(chapter)}
-                          className="p-0.5 cursor-pointer"
-                          style={{ color: "var(--status-danger)" }}
-                          aria-label="Xóa chương"
-                        >
-                          <Trash2 className="w-3 h-3" strokeWidth={1.5} />
-                        </button>
+                        <div className="hidden group-hover/ch:flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => onEditChapter(chapter)}
+                            className="p-0.5 cursor-pointer"
+                            style={{ color: "var(--text-muted)" }}
+                            aria-label="Sửa chương"
+                          >
+                            <Pencil className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onDeleteChapter(chapter)}
+                            className="p-0.5 cursor-pointer"
+                            style={{ color: "var(--status-danger)" }}
+                            aria-label="Xóa chương"
+                          >
+                            <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => onCreateChapter(subject.id)}
-                  className="h-7 px-2 flex items-center gap-1.5 text-[12px] cursor-pointer rounded-[6px]"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  <Plus className="w-3 h-3" strokeWidth={1.5} />
-                  Thêm chương
-                </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => onCreateChapter(subject.id)}
+                    className="h-7 px-2 flex items-center gap-1.5 text-[12px] cursor-pointer rounded-[6px]"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <Plus className="w-3 h-3" strokeWidth={1.5} />
+                    Thêm chương
+                  </button>
+                </div>
               </div>
-            ) : null}
+            </div>
           </div>
         );
       })}

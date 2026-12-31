@@ -71,7 +71,14 @@ export function CurriculumManagerView({
   const [draggedSubjectId, setDraggedSubjectId] = useState<string | null>(null);
   const [dropSemesterId, setDropSemesterId] = useState<string | null>(null);
   const [dropTargetSubjectId, setDropTargetSubjectId] = useState<string | null>(null);
+  const [recentlyMovedId, setRecentlyMovedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!recentlyMovedId) return;
+    const timer = window.setTimeout(() => setRecentlyMovedId(null), 650);
+    return () => window.clearTimeout(timer);
+  }, [recentlyMovedId]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -127,6 +134,7 @@ export function CurriculumManagerView({
     if (sameSemester && targetIndex === undefined) return;
 
     await moveSubjectToSemester(subjectId, targetSemesterId, targetIndex);
+    setRecentlyMovedId(subjectId);
     if (sameSemester) {
       setFeedback(`Đã sắp xếp lại "${subject.name}" trong ${targetSemester.name}.`);
     } else {
@@ -423,7 +431,9 @@ export function CurriculumManagerView({
                           if (dropSemesterId === semester.id) setDropSemesterId(null);
                         }}
                         onDrop={(e) => handleSemesterDrop(e, semester.id)}
-                        className="rounded-[16px] p-3.5 flex flex-col gap-3 transition-all"
+                        className={`rounded-[16px] p-3.5 flex flex-col gap-3 transition-all duration-200 ${
+                          isDropActive ? "scale-[1.01]" : ""
+                        }`}
                         style={{
                           backgroundColor: isDropActive
                             ? "var(--glass-card-active-bg)"
@@ -597,7 +607,9 @@ export function CurriculumManagerView({
                                     handleSubjectDragOver(e, semester.id, subject.id)
                                   }
                                   onDrop={(e) => handleSubjectDrop(e, semester.id, idx)}
-                                  className="rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing"
+                                  className={`rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing ${
+                                    recentlyMovedId === subject.id ? "motion-drop-flash" : ""
+                                  }`}
                                   style={{
                                     backgroundColor: "var(--glass-control-bg)",
                                     border: isTargetBefore

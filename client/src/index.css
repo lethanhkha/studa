@@ -225,11 +225,139 @@
   animation: origami-burst 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Motion System Keyframes & Utilities (GPU-only: transform, opacity, clip-path) */
+@keyframes motion-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-sheet-unfold {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 0 10% 0 round 18px);
+    transform: translateY(10px) scale(0.986);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0 round 18px);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes motion-dog-ear {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) rotate(-18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes motion-modal-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes motion-modal-dialog {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes motion-drop-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+.motion-view-enter {
+  animation: motion-view-enter var(--dur-macro) var(--ease-paper-out) both;
+}
+
+.motion-sheet-unfold {
+  animation: motion-sheet-unfold 280ms var(--ease-paper-out) both;
+}
+
+.paper-dog-ear.motion-dog-ear {
+  transform-origin: top right;
+  animation: motion-dog-ear var(--dur-medium) var(--ease-tactile) both;
+}
+
+.motion-modal-backdrop {
+  animation: motion-modal-backdrop 180ms var(--ease-glide) both;
+}
+
+.motion-modal-dialog {
+  animation: motion-modal-dialog 220ms var(--ease-paper-out) both;
+}
+
+.motion-stagger-item {
+  animation: motion-view-enter var(--dur-medium) var(--ease-paper-out) both;
+  animation-delay: min(calc(var(--stagger-index, 0) * 35ms), 210ms);
+}
+
+.motion-safe-card .motion-card-surface {
+  transition:
+    transform var(--dur-micro) var(--ease-glide),
+    border-color var(--dur-micro) ease,
+    box-shadow var(--dur-micro) ease;
+}
+
+.motion-safe-card:hover .motion-card-surface {
+  transform: translateY(-2px);
+}
+
+.motion-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms var(--ease-glide);
+}
+
+.motion-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.motion-accordion-inner {
+  overflow: hidden;
+}
+
+.motion-drop-flash {
+  animation: motion-drop-flash 460ms var(--ease-paper-out) both;
+}
+
 /* Focus Mode (3D Off) & reduced motion */
 [data-focus-mode="true"] .animate-origami-float,
 [data-focus-mode="true"] .origami-companion,
-[data-focus-mode="true"] .origami-particle {
+[data-focus-mode="true"] .origami-particle,
+[data-focus-mode="true"] .motion-view-enter,
+[data-focus-mode="true"] .motion-sheet-unfold,
+[data-focus-mode="true"] .motion-dog-ear,
+[data-focus-mode="true"] .motion-stagger-item,
+[data-focus-mode="true"] .motion-drop-flash {
   animation: none !important;
+}
+
+[data-focus-mode="true"] .motion-safe-card:hover .motion-card-surface {
+  transform: none !important;
 }
 
 [data-focus-mode="true"] .origami-companion {
@@ -239,7 +367,23 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-origami-float,
   .origami-companion,
-  .origami-particle {
+  .origami-particle,
+  .motion-view-enter,
+  .motion-sheet-unfold,
+  .motion-dog-ear,
+  .motion-modal-backdrop,
+  .motion-modal-dialog,
+  .motion-stagger-item,
+  .motion-drop-flash {
     animation: none !important;
+  }
+
+  .motion-safe-card .motion-card-surface,
+  .motion-accordion {
+    transition-duration: 120ms !important;
+  }
+
+  .motion-safe-card:hover .motion-card-surface {
+    transform: none !important;
   }
 }

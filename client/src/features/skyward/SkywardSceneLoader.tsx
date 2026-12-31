@@ -56,12 +56,14 @@ export interface SkywardSceneLoaderProps {
   variant: SkywardSceneVariant;
   theme: "light" | "dark";
   disabled?: boolean;
+  cameraShift?: number;
 }
 
 export function SkywardSceneLoader({
   variant,
   theme,
   disabled = false,
+  cameraShift = 0,
 }: SkywardSceneLoaderProps) {
   const fallback = <StaticOrigamiFallback variant={variant} />;
   if (disabled) {
@@ -71,7 +73,7 @@ export function SkywardSceneLoader({
   return (
     <SceneErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <LazySkywardScene3D variant={variant} theme={theme} />
+        <LazySkywardScene3D variant={variant} theme={theme} cameraShift={cameraShift} />
       </Suspense>
     </SceneErrorBoundary>
   );

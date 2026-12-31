@@ -9,7 +9,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Button } from "../../components/ui/Button";
 import { toggleReminderCompleted } from "../../lib/repositories/reminder-repo";
 import {
@@ -184,7 +184,11 @@ export function StudyHomeView({
                 {subjects.map((sub, idx) => {
                   const color = SUBJECT_COLORS[sub.colorToken] ?? SUBJECT_COLORS.cobalt;
                   return (
-                    <PaperTiltCard key={sub.id} maxTilt={4.5} className="relative">
+                    <PaperTiltCard
+                      key={sub.id}
+                      maxTilt={4.5}
+                      className="relative motion-stagger-item motion-safe-card"
+                    >
                       {idx === 0 ? (
                         <OrigamiPlaneCompanion
                           size={24}
@@ -195,10 +199,13 @@ export function StudyHomeView({
                       <button
                         type="button"
                         onClick={() => onOpenSubject(sub.id)}
-                        className="w-full h-full text-left rounded-[14px] p-4 flex flex-col gap-3 cursor-pointer glass-card"
-                        style={{
-                          boxShadow: "var(--glass-shadow)",
-                        }}
+                        className="w-full h-full text-left rounded-[14px] p-4 flex flex-col gap-3 cursor-pointer glass-card motion-card-surface"
+                        style={
+                          {
+                            boxShadow: "var(--glass-shadow)",
+                            "--stagger-index": idx,
+                          } as CSSProperties
+                        }
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
