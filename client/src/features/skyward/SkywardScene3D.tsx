@@ -128,15 +128,17 @@ function createHotAirBalloon(theme: "light" | "dark"): THREE.Group {
   return balloon;
 }
 
-function createLowPolyCloud(colorHex: number, scale = 1): THREE.Group {
+function createLowPolyCloud(colorHex: number, scale = 1, isLight = false): THREE.Group {
   const cloud = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    roughness: 0.88,
+    color: isLight ? 0xffffff : colorHex,
+    emissive: isLight ? 0xe0f2fe : 0x000000,
+    emissiveIntensity: isLight ? 0.58 : 0,
+    roughness: isLight ? 0.75 : 0.88,
     metalness: 0,
     flatShading: true,
     transparent: true,
-    opacity: 0.88,
+    opacity: isLight ? 0.94 : 0.88,
   });
 
   const parts: Array<[number, number, number, number]> = [
@@ -155,6 +157,54 @@ function createLowPolyCloud(colorHex: number, scale = 1): THREE.Group {
 
   cloud.scale.setScalar(scale);
   return cloud;
+}
+
+function createOrigamiSun(): { group: THREE.Group; ring: THREE.Mesh } {
+  const group = new THREE.Group();
+
+  const coreGeo = new THREE.IcosahedronGeometry(0.95, 0);
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0xfde047,
+    emissive: 0xfacc15,
+    emissiveIntensity: 0.65,
+    roughness: 0.4,
+    flatShading: true,
+  });
+  group.add(new THREE.Mesh(coreGeo, coreMat));
+
+  const ringGeo = new THREE.TorusGeometry(1.45, 0.06, 6, 12);
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xfde047,
+    emissiveIntensity: 0.45,
+    roughness: 0.5,
+    flatShading: true,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  group.add(ring);
+
+  return { group, ring };
+}
+
+function createDaylightMotes(count: number, colorHex: number): THREE.Points {
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (Math.random() - 0.5) * 24;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+    positions[i * 3 + 2] = -2 - Math.random() * 7;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: colorHex,
+    size: 0.12,
+    transparent: true,
+    opacity: 0.78,
+    sizeAttenuation: true,
+  });
+  return new THREE.Points(geo, mat);
 }
 
 function createStarField(count: number, colorHex: number): THREE.Points {
@@ -222,13 +272,35 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
     rimLight.position.set(-7, -3, -4);
     scene.add(rimLight);
 
+    if (theme === "light") {
+      const hemi = new THREE.HemisphereLight(0xbae6fd, 0xfef3c7, 0.95);
+      scene.add(hemi);
+    }
+
     const world = new THREE.Group();
     scene.add(world);
 
     let stars: THREE.Points | null = null;
+    let sunMotes: THREE.Points | null = null;
+    let petalMotes: THREE.Points | null = null;
+    let origamiSun: { group: THREE.Group; ring: THREE.Mesh } | null = null;
+
     if (theme === "dark" && variant !== "mini") {
       stars = createStarField(variant === "workspace" ? 110 : 80, 0xe0f2fe);
       world.add(stars);
+    } else if (theme === "light" && variant !== "mini") {
+      origamiSun = createOrigamiSun();
+      if (variant === "workspace") {
+        origamiSun.group.position.set(-4.8, 3.1, -5.2);
+      } else {
+        origamiSun.group.position.set(3.8, 2.8, -5.0);
+      }
+      world.add(origamiSun.group);
+
+      sunMotes = createDaylightMotes(variant === "workspace" ? 65 : 48, 0xfef08a);
+      petalMotes = createDaylightMotes(variant === "workspace" ? 42 : 30, 0xfda4af);
+      world.add(sunMotes);
+      world.add(petalMotes);
     }
 
     const balloonBaseY = variant === "workspace" ? 1.6 : variant === "fullscreen" ? 0.7 : 0.15;
@@ -291,7 +363,7 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
               [-2.2, -0.95, -2.0, 0.5],
             ];
     const clouds = cloudPositions.map(([x, y, z, s], idx) => {
-      const c = createLowPolyCloud(cloudColor, s!);
+      const c = createLowPolyCloud(cloudColor, s!, theme === "light");
       c.position.set(x!, y!, z!);
       world.add(c);
       return { mesh: c, baseX: x!, baseY: y!, phase: idx * 1.4 };
@@ -329,6 +401,24 @@ export default function SkywardScene3D({ variant, theme }: SkywardScene3DProps) 
 
       if (stars) {
         stars.rotation.z = t * 0.012;
+      }
+
+      if (origamiSun) {
+        origamiSun.group.rotation.y = t * 0.18;
+        origamiSun.ring.rotation.z = t * 0.35;
+        const pulse = 1 + Math.sin(t * 1.4) * 0.04;
+        origamiSun.group.scale.setScalar(pulse);
+      }
+
+      if (sunMotes) {
+        sunMotes.rotation.z = -t * 0.018;
+        sunMotes.position.y = Math.sin(t * 0.35) * 0.28;
+      }
+
+      if (petalMotes) {
+        petalMotes.rotation.z = t * 0.025;
+        petalMotes.position.x = Math.cos(t * 0.28) * 0.36;
+        petalMotes.position.y = Math.sin(t * 0.42) * 0.22;
       }
 
       balloon.position.y = balloonBaseY + Math.sin(t * 0.9) * 0.24;

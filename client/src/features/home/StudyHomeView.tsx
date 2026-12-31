@@ -92,9 +92,11 @@ export function StudyHomeView({
         <section
           className="rounded-[16px] p-5 md:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5"
           style={{
-            backgroundColor: theme === "dark" ? "rgba(26, 31, 54, 0.86)" : "rgba(255, 255, 255, 0.88)",
-            border: "1px solid var(--border-subtle)",
-            boxShadow: "var(--shadow-popover)",
+            background: "var(--glass-panel-bg)",
+            backdropFilter: "var(--glass-filter)",
+            WebkitBackdropFilter: "var(--glass-filter)",
+            border: "1px solid var(--glass-border)",
+            boxShadow: "var(--glass-shadow)",
           }}
         >
           <div className="flex flex-col gap-2.5 max-w-[540px]">
@@ -246,8 +248,10 @@ export function StudyHomeView({
           <section
             className="rounded-[14px] p-4 flex flex-col gap-3"
             style={{
-              backgroundColor: theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)",
-              border: "1px solid var(--border-subtle)",
+              background: "var(--glass-panel-bg)",
+              backdropFilter: "var(--glass-filter)",
+              WebkitBackdropFilter: "var(--glass-filter)",
+              border: "1px solid var(--glass-border)",
               boxShadow: "var(--shadow-card)",
             }}
           >
@@ -303,8 +307,10 @@ export function StudyHomeView({
           <section
             className="rounded-[14px] p-4 flex flex-col gap-3"
             style={{
-              backgroundColor: theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)",
-              border: "1px solid var(--border-subtle)",
+              background: "var(--glass-panel-bg)",
+              backdropFilter: "var(--glass-filter)",
+              WebkitBackdropFilter: "var(--glass-filter)",
+              border: "1px solid var(--glass-border)",
               boxShadow: "var(--shadow-card)",
             }}
           >

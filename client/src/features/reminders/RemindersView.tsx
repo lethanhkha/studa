@@ -51,8 +51,7 @@ export function RemindersView({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Reminder | null>(null);
 
-  const surfaceBg =
-    theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)";
+  const surfaceBg = "var(--glass-panel-bg)";
 
   const filtered = useMemo(() => {
     const list = reminders ?? [];
@@ -72,8 +71,10 @@ export function RemindersView({
       <section
         className="relative rounded-[16px] p-5 md:p-6 flex flex-wrap items-center justify-between gap-4 overflow-hidden"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-popover)",
         }}
       >
@@ -146,9 +147,11 @@ export function RemindersView({
               onClick={() => setBucketFilter((prev) => (prev === key ? "all" : key))}
               className="rounded-[12px] p-3.5 text-left flex flex-col gap-1 cursor-pointer transition-all"
               style={{
-                backgroundColor: active ? "var(--accent-soft)" : surfaceBg,
-                border: `1.5px solid ${active ? accent : "var(--border-subtle)"}`,
-                boxShadow: "var(--shadow-card)",
+                background: active ? "var(--glass-card-active-bg)" : surfaceBg,
+                backdropFilter: "var(--glass-filter)",
+                WebkitBackdropFilter: "var(--glass-filter)",
+                border: `1.5px solid ${active ? accent : "var(--glass-border)"}`,
+                boxShadow: "var(--glass-shadow)",
               }}
             >
               <span className="text-[12px] font-semibold" style={{ color: accent }}>

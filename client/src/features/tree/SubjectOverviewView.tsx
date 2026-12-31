@@ -56,8 +56,7 @@ export function SubjectOverviewView({
   onOpenDeadlines,
 }: SubjectOverviewViewProps) {
   const subjectColor = SUBJECT_COLORS[subject.colorToken] ?? SUBJECT_COLORS.cobalt;
-  const surfaceBg =
-    theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)";
+  const surfaceBg = "var(--glass-panel-bg)";
 
   const data = useLiveQuery(async () => {
     const [notes, reminders] = await Promise.all([
@@ -107,11 +106,9 @@ export function SubjectOverviewView({
     <SkywardPageShell theme={theme} focusMode={focusMode} maxWidthClass="max-w-[980px]">
       {/* Subject Hero Cover */}
       <section
-        className="relative rounded-[16px] p-6 overflow-hidden"
+        className="relative rounded-[16px] p-6 overflow-hidden glass-panel"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
-          boxShadow: "var(--shadow-popover)",
+          background: surfaceBg,
         }}
       >
         <div
@@ -208,10 +205,10 @@ export function SubjectOverviewView({
 
         {chapters.length === 0 ? (
           <div
-            className="rounded-[14px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-[14px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-card"
             style={{
-              backgroundColor: surfaceBg,
-              border: "1px dashed var(--border-strong)",
+              background: surfaceBg,
+              border: "1px dashed var(--glass-border)",
             }}
           >
             <div>
@@ -261,11 +258,9 @@ export function SubjectOverviewView({
       {/* Notes & Deadlines of this Subject */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pb-4">
         <section
-          className="rounded-[14px] p-4 flex flex-col gap-3"
+          className="rounded-[14px] p-4 flex flex-col gap-3 glass-panel"
           style={{
-            backgroundColor: surfaceBg,
-            border: "1px solid var(--border-subtle)",
-            boxShadow: "var(--shadow-card)",
+            background: surfaceBg,
           }}
         >
           <div className="flex items-center justify-between">
@@ -295,10 +290,9 @@ export function SubjectOverviewView({
                   key={note.id}
                   type="button"
                   onClick={() => onOpenNote(note.id)}
-                  className="relative w-full text-left p-3 rounded-[10px] overflow-hidden cursor-pointer flex flex-col gap-1"
+                  className="relative w-full text-left p-3 rounded-[10px] overflow-hidden cursor-pointer flex flex-col gap-1 glass-card"
                   style={{
-                    backgroundColor: "var(--bg-surface)",
-                    border: "1px solid var(--border-subtle)",
+                    background: "var(--glass-card-bg)",
                   }}
                 >
                   {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
@@ -320,11 +314,9 @@ export function SubjectOverviewView({
         </section>
 
         <section
-          className="rounded-[14px] p-4 flex flex-col gap-3"
+          className="rounded-[14px] p-4 flex flex-col gap-3 glass-panel"
           style={{
-            backgroundColor: surfaceBg,
-            border: "1px solid var(--border-subtle)",
-            boxShadow: "var(--shadow-card)",
+            background: surfaceBg,
           }}
         >
           <div className="flex items-center justify-between">

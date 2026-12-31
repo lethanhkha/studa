@@ -29,16 +29,17 @@ export function TrashView({
   theme = "light",
   focusMode = false,
 }: TrashViewProps) {
-  const surfaceBg =
-    theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)";
+  const surfaceBg = "var(--glass-panel-bg)";
 
   return (
     <SkywardPageShell theme={theme} focusMode={focusMode} maxWidthClass="max-w-[880px]">
       <section
         className="rounded-[16px] p-5 md:p-6 flex flex-wrap items-center justify-between gap-3"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-popover)",
         }}
       >

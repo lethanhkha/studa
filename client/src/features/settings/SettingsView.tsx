@@ -39,8 +39,7 @@ export function SettingsView({
   onTriggerSync,
   onLogout,
 }: SettingsViewProps) {
-  const surfaceBg =
-    theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)";
+  const surfaceBg = "var(--glass-panel-bg)";
 
   const stats = useLiveQuery(async () => {
     const [semesters, subjects, chapters, notes, attachments, reminders] =
@@ -69,8 +68,10 @@ export function SettingsView({
       <section
         className="rounded-[16px] p-5 md:p-6"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-popover)",
         }}
       >
@@ -90,8 +91,10 @@ export function SettingsView({
       <section
         className="rounded-[14px] p-5 flex flex-col gap-4"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-card)",
         }}
       >
@@ -131,8 +134,10 @@ export function SettingsView({
       <section
         className="rounded-[14px] p-5 flex flex-col gap-4"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-card)",
         }}
       >
@@ -220,8 +225,10 @@ export function SettingsView({
       <section
         className="rounded-[14px] p-5 flex flex-col gap-3 mb-4"
         style={{
-          backgroundColor: surfaceBg,
-          border: "1px solid var(--border-subtle)",
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
           boxShadow: "var(--shadow-card)",
         }}
       >
