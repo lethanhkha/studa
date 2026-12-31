@@ -208,6 +208,7 @@ export function AppShell({
   }
 
   useEffect(() => {
+    void runSyncCycle().then((result) => setRemoteSyncStatus(result.status));
     const handleOnline = () => {
       void runSyncCycle().then((result) => setRemoteSyncStatus(result.status));
     };
