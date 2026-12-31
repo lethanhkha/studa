@@ -423,16 +423,16 @@ export function CurriculumManagerView({
                           if (dropSemesterId === semester.id) setDropSemesterId(null);
                         }}
                         onDrop={(e) => handleSemesterDrop(e, semester.id)}
-                        className="rounded-[16px] p-3.5 flex flex-col gap-3 transition-all"
+                        className="rounded-[16px] p-3.5 flex flex-col gap-3 transition-all glass-card"
                         style={{
                           backgroundColor: isDropActive
-                            ? "var(--accent-soft)"
-                            : "var(--bg-surface)",
+                            ? "var(--glass-card-active-bg)"
+                            : "var(--glass-card-bg)",
                           border: isDropActive
                             ? "2px dashed var(--accent-primary)"
                             : semester.isCurrent
                               ? "1.5px solid var(--accent-primary)"
-                              : "1px solid var(--border-subtle)",
+                              : "1px solid var(--glass-border-subtle)",
                         }}
                       >
                         {/* Semester Header */}
@@ -597,12 +597,12 @@ export function CurriculumManagerView({
                                     handleSubjectDragOver(e, semester.id, subject.id)
                                   }
                                   onDrop={(e) => handleSubjectDrop(e, semester.id, idx)}
-                                  className="rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing"
+                                  className="rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing glass-card"
                                   style={{
-                                    backgroundColor: "var(--bg-elevated)",
+                                    backgroundColor: "var(--glass-panel-bg)",
                                     border: isTargetBefore
                                       ? "1.5px solid var(--accent-primary)"
-                                      : "1px solid var(--border-subtle)",
+                                      : "1px solid var(--glass-border-subtle)",
                                     opacity: isDragging ? 0.45 : 1,
                                   }}
                                 >

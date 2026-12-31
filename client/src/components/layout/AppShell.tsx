@@ -65,6 +65,7 @@ import { createNote } from "../../lib/repositories/note-repo";
 import { runSyncCycle } from "../../lib/sync/sync-engine";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
+import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
@@ -441,15 +442,33 @@ export function AppShell({
 
   return (
     <div
-      className="h-full w-full flex flex-col md:flex-row overflow-hidden"
-      style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}
+      className={`relative h-full w-full flex flex-col md:flex-row overflow-hidden ${
+        focusMode ? "" : "skyward-sky-backdrop"
+      }`}
+      style={{
+        backgroundColor: focusMode ? "var(--bg-canvas)" : undefined,
+        color: "var(--text-primary)",
+      }}
     >
+      {/* Single Persistent Full-Page 3D Origami Sky Backdrop */}
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <SkywardSceneLoader variant="workspace" theme={theme} disabled={focusMode} />
+      </div>
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: "radial-gradient(var(--dot-color) 1.25px, transparent 1.25px)",
+          backgroundSize: "26px 26px",
+          opacity: 0.42,
+        }}
+        aria-hidden="true"
+      />
+
       {/* Mobile Top Bar */}
       <header
-        className="flex md:hidden items-center justify-between px-4 h-14 shrink-0"
+        className="relative z-10 flex md:hidden items-center justify-between px-4 h-14 shrink-0 glass-sidebar"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderBottom: "1px solid var(--border-subtle)",
+          borderBottom: "1px solid var(--glass-border-subtle)",
         }}
       >
         <div className="flex items-center gap-2">
@@ -521,9 +540,9 @@ export function AppShell({
 
       {/* Desktop Left Sidebar */}
       <aside
-        className="hidden md:flex flex-col w-[264px] shrink-0 h-full skyward-canvas"
+        className="relative z-10 hidden md:flex flex-col w-[264px] shrink-0 h-full glass-sidebar"
         style={{
-          borderRight: "1px solid var(--border-subtle)",
+          borderRight: "1px solid var(--glass-border-subtle)",
         }}
       >
         <div className="p-4 flex items-center justify-between">
@@ -726,10 +745,12 @@ export function AppShell({
       {/* Desktop Middle Column */}
       {desktopView === "workspace" ? (
         <section
-          className="hidden md:flex flex-col w-[290px] shrink-0 h-full"
+          className="relative z-10 hidden md:flex flex-col w-[290px] shrink-0 h-full glass-panel"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRight: "1px solid var(--border-subtle)",
+            borderTop: "none",
+            borderBottom: "none",
+            borderLeft: "none",
+            borderRight: "1px solid var(--glass-border-subtle)",
           }}
         >
           <div
@@ -774,8 +795,7 @@ export function AppShell({
 
       {/* Main Content Area */}
       <main
-        className="flex-1 min-w-0 h-full overflow-hidden flex flex-col"
-        style={{ backgroundColor: "var(--bg-surface)" }}
+        className="relative z-10 flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-transparent"
       >
         {/* Note editor (shared desktop/mobile instance) */}
         {(desktopNoteActive || mobileNoteActive) && selectedNoteId && activeSubjectEntry ? (
@@ -822,7 +842,7 @@ export function AppShell({
 
         {/* Desktop Views */}
         {!desktopNoteActive ? (
-          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto skyward-canvas">
+          <div className="hidden md:flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto bg-transparent">
             {desktopView === "home" ? (
               <StudyHomeView
                 activeSemesterId={selectedSemesterId}
@@ -973,8 +993,8 @@ export function AppShell({
               mobileTab === "trash" ||
               mobileTab === "deadlines" ||
               mobileTab === "curriculum"
-                ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden"
-                : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto skyward-canvas"
+                ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden bg-transparent"
+                : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto bg-transparent"
             }
           >
             {mobileTab === "subjects" ? (
@@ -1046,10 +1066,9 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="flex md:hidden items-center justify-around h-16 shrink-0"
+        className="relative z-10 flex md:hidden items-center justify-around h-16 shrink-0 glass-sidebar"
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderTop: "1px solid var(--border-subtle)",
+          borderTop: "1px solid var(--glass-border-subtle)",
         }}
         aria-label="Điều hướng chính"
       >

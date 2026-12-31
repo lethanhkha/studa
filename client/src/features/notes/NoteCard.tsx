@@ -39,11 +39,11 @@ export function NoteCard({ note, selected, chapterTitle, onSelect }: NoteCardPro
         type="button"
         onClick={() => onSelect(note.id)}
         aria-current={selected ? "true" : undefined}
-        className="relative w-full text-left rounded-[12px] px-4 py-3 transition-colors cursor-pointer overflow-hidden"
+        className="relative w-full text-left rounded-[12px] px-4 py-3 transition-colors cursor-pointer overflow-hidden glass-card"
         style={{
-          backgroundColor: selected ? "var(--accent-soft)" : "var(--bg-surface)",
-          border: `1.5px solid ${selected ? "var(--accent-primary)" : "var(--border-subtle)"}`,
-          boxShadow: selected ? "var(--shadow-card)" : "none",
+          backgroundColor: selected ? "var(--glass-card-active-bg)" : "var(--glass-card-bg)",
+          border: `1.5px solid ${selected ? "var(--accent-primary)" : "var(--glass-border-subtle)"}`,
+          boxShadow: selected ? "var(--glass-shadow)" : "none",
         }}
       >
         {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}

@@ -40,7 +40,6 @@ import {
   updateNote,
 } from "../../lib/repositories/note-repo";
 import { createReminder } from "../../lib/repositories/reminder-repo";
-import { SkywardSceneLoader } from "../skyward/SkywardSceneLoader";
 import { ConflictBanner } from "./ConflictBanner";
 import { EditorToolbar, type MathMode } from "./EditorToolbar";
 import { TagInput } from "./TagInput";
@@ -76,13 +75,17 @@ export function NoteEditor(props: NoteEditorProps) {
   if (note === undefined) {
     return (
       <div
-        className="flex-1 min-h-0 h-full flex flex-col"
-        style={{ backgroundColor: "var(--bg-surface)" }}
+        className="flex-1 min-h-0 h-full flex flex-col bg-transparent"
         aria-label="Đang tải ghi chú"
       >
         <div
-          className="h-12 shrink-0 flex items-center px-4"
-          style={{ borderBottom: "1px solid var(--border-subtle)" }}
+          className="h-12 shrink-0 flex items-center px-4 glass-panel"
+          style={{
+            borderTop: "none",
+            borderLeft: "none",
+            borderRight: "none",
+            borderBottom: "1px solid var(--glass-border-subtle)",
+          }}
         >
           <Skeleton className="h-4 w-48" />
         </div>
@@ -99,8 +102,7 @@ export function NoteEditor(props: NoteEditorProps) {
   if (note === null) {
     return (
       <div
-        className="flex-1 min-h-0 h-full flex flex-col items-center justify-center"
-        style={{ backgroundColor: "var(--bg-surface)" }}
+        className="flex-1 min-h-0 h-full flex flex-col items-center justify-center bg-transparent"
       >
         <EmptyState
           icon={FileText}
@@ -126,8 +128,6 @@ function NoteEditorInner({
   note,
   subjectName,
   chapters,
-  theme = "dark",
-  focusMode = false,
   onBack,
   onDeleted,
   onOpenSubjectOverview,
@@ -327,13 +327,17 @@ function NoteEditorInner({
 
   return (
     <div
-      className="flex-1 min-h-0 h-full flex flex-col"
-      style={{ backgroundColor: "var(--bg-surface)" }}
+      className="flex-1 min-h-0 h-full flex flex-col bg-transparent"
     >
       {/* Top bar */}
       <div
-        className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between px-3 md:px-5 py-2 md:h-12 shrink-0"
-        style={{ borderBottom: "1px solid var(--border-subtle)" }}
+        className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between px-3 md:px-5 py-2 md:h-12 shrink-0 glass-panel"
+        style={{
+          borderTop: "none",
+          borderLeft: "none",
+          borderRight: "none",
+          borderBottom: "1px solid var(--glass-border-subtle)",
+        }}
       >
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           {onBack ? (
@@ -512,31 +516,11 @@ function NoteEditorInner({
         </div>
       </div>
 
-      {/* Editor body with 3D Skyward backdrop */}
-      <div className="relative flex-1 min-h-0 overflow-y-auto skyward-sky-backdrop">
-        <div className="fixed md:sticky top-0 left-0 right-0 h-0 z-0 pointer-events-none">
-          <div className="w-full h-[100vh] pointer-events-none">
-            <SkywardSceneLoader variant="workspace" theme={theme} disabled={focusMode} />
-          </div>
-        </div>
-        <div
-          className="absolute inset-0 z-0 pointer-events-none"
-          style={{
-            backgroundImage: "radial-gradient(var(--dot-color) 1.25px, transparent 1.25px)",
-            backgroundSize: "26px 26px",
-            opacity: 0.4,
-          }}
-          aria-hidden="true"
-        />
-
-        <div className="relative z-10 px-3 md:px-6 py-3 md:py-6">
+      {/* Editor body floating as frosted glass over persistent full-page 3D sky */}
+      <div className="relative flex-1 min-h-0 overflow-y-auto bg-transparent">
+        <div className="relative z-10 px-3 md:px-6 py-4 md:py-7">
           <div
-            className="studa-editor relative w-full max-w-[780px] mx-auto rounded-[16px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              boxShadow: "var(--shadow-card)",
-            }}
+            className="studa-editor relative w-full max-w-[780px] mx-auto rounded-[18px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden glass-sheet"
           >
             {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
             {note.isArchived ? (
