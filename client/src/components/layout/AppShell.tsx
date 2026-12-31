@@ -6,6 +6,7 @@ import {
   FileText,
   FolderOpen,
   Home,
+  LayoutGrid,
   LogOut,
   Moon,
   Plus,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ReLoginModal } from "../../features/auth/ReLoginModal";
+import { CurriculumManagerView } from "../../features/curriculum/CurriculumManagerView";
 import { StudyHomeView } from "../../features/home/StudyHomeView";
 import { NoteEditor } from "../../features/notes/NoteEditor";
 import { NoteListPanel } from "../../features/notes/NoteListPanel";
@@ -46,10 +48,13 @@ import { TrashView } from "../../features/trash/TrashView";
 import {
   createChapter,
   createSemester,
+  createSemesterAtPosition,
   createSubject,
   getChapterImpactCounts,
+  getSemesterImpactCounts,
   getSubjectImpactCounts,
   softDeleteChapterCascade,
+  softDeleteSemesterCascade,
   softDeleteSubjectCascade,
   updateChapter,
   updateSemester,
@@ -63,8 +68,8 @@ import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { SyncPill } from "../ui/SyncPill";
 
-type MobileTab = "subjects" | "notes" | "deadlines" | "search" | "trash";
-type DesktopView = "home" | "workspace" | "trash" | "deadlines" | "settings";
+type MobileTab = "subjects" | "curriculum" | "notes" | "deadlines" | "search" | "trash";
+type DesktopView = "home" | "curriculum" | "workspace" | "trash" | "deadlines" | "settings";
 
 export interface AppShellProps {
   userEmail: string;
@@ -99,9 +104,14 @@ export function AppShell({
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
+  const [semesterPreset, setSemesterPreset] = useState<{
+    name?: string;
+    insertAfterSemesterId?: string | null;
+  } | null>(null);
 
   const [subjectModalOpen, setSubjectModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
+  const [subjectTargetSemesterId, setSubjectTargetSemesterId] = useState<string | null>(null);
 
   const [chapterModalOpen, setChapterModalOpen] = useState(false);
   const [chapterParentSubjectId, setChapterParentSubjectId] = useState<string | null>(null);
@@ -218,6 +228,23 @@ export function AppShell({
     return () => window.removeEventListener("online", handleOnline);
   }, []);
 
+  async function requestDeleteSemester(semester: Semester) {
+    const counts = await getSemesterImpactCounts(semester.id);
+    setDeleteDialog({
+      title: `Chuyển "${semester.name}" vào Thùng rác?`,
+      message: `Học kỳ này cùng ${counts.subjectsCount} môn học, ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
+      onConfirm: async () => {
+        await softDeleteSemesterCascade(semester.id);
+        if (selectedSemesterId === semester.id) {
+          setSelectedSemesterId(null);
+          setSelectedSubjectId(null);
+          setSelectedChapterId(null);
+          setSelectedNoteId(null);
+        }
+      },
+    });
+  }
+
   async function requestDeleteSubject(subject: Subject) {
     const counts = await getSubjectImpactCounts(subject.id);
     setDeleteDialog({
@@ -262,6 +289,22 @@ export function AppShell({
   function renderHierarchyPanel(isMobile: boolean) {
     return (
       <>
+        {isMobile ? (
+          <button
+            type="button"
+            onClick={() => setMobileTab("curriculum")}
+            className="w-full h-10 px-3 mb-3 rounded-[10px] flex items-center justify-center gap-2 text-[12px] font-semibold cursor-pointer"
+            style={{
+              backgroundColor: "var(--accent-soft)",
+              color: "var(--accent-primary)",
+              border: "1px solid var(--accent-primary)",
+            }}
+          >
+            <LayoutGrid className="w-4 h-4" strokeWidth={1.7} />
+            Quản lý toàn bộ Học kỳ &amp; Môn (Kéo thả / HK3)
+          </button>
+        ) : null}
+
         <div className="mb-3">
           <SemesterPicker
             semesters={semesters}
@@ -277,6 +320,7 @@ export function AppShell({
             onToggleShowArchived={() => setShowArchived((prev) => !prev)}
             onCreate={() => {
               setEditingSemester(null);
+              setSemesterPreset(null);
               setSemesterModalOpen(true);
             }}
             onToggleArchive={async (sem) => {
@@ -496,7 +540,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setDesktopView("home")}
-            className="h-9 px-2.5 mb-3 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
+            className="h-9 px-2.5 mb-1.5 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
             style={{
               backgroundColor:
                 desktopView === "home" ? "var(--accent-soft)" : "transparent",
@@ -509,6 +553,24 @@ export function AppShell({
           >
             <Home className="w-4 h-4" strokeWidth={1.65} />
             Bàn học
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDesktopView("curriculum")}
+            className="h-9 px-2.5 mb-3 rounded-[10px] flex items-center gap-2 text-[13px] font-semibold cursor-pointer shrink-0"
+            style={{
+              backgroundColor:
+                desktopView === "curriculum" ? "var(--accent-soft)" : "transparent",
+              color:
+                desktopView === "curriculum"
+                  ? "var(--accent-primary)"
+                  : "var(--text-secondary)",
+              border: `1px solid ${desktopView === "curriculum" ? "var(--accent-primary)" : "transparent"}`,
+            }}
+          >
+            <LayoutGrid className="w-4 h-4" strokeWidth={1.65} />
+            Chương trình &amp; Môn
           </button>
 
           {renderHierarchyPanel(false)}
@@ -732,6 +794,43 @@ export function AppShell({
                   setDesktopView("workspace");
                 }}
               />
+            ) : desktopView === "curriculum" ? (
+              <CurriculumManagerView
+                semesters={semesters}
+                showArchived={showArchived}
+                onToggleShowArchived={() => setShowArchived((prev) => !prev)}
+                theme={theme}
+                focusMode={focusMode}
+                onCreateSemester={(preset) => {
+                  setEditingSemester(null);
+                  setSemesterPreset(preset ?? null);
+                  setSemesterModalOpen(true);
+                }}
+                onEditSemester={(semester) => {
+                  setEditingSemester(semester);
+                  setSemesterPreset(null);
+                  setSemesterModalOpen(true);
+                }}
+                onDeleteSemester={(semester) => void requestDeleteSemester(semester)}
+                onCreateSubject={(semesterId) => {
+                  setEditingSubject(null);
+                  setSubjectTargetSemesterId(semesterId);
+                  setSubjectModalOpen(true);
+                }}
+                onEditSubject={(subject) => {
+                  setEditingSubject(subject);
+                  setSubjectTargetSemesterId(subject.semesterId);
+                  setSubjectModalOpen(true);
+                }}
+                onDeleteSubject={(subject) => void requestDeleteSubject(subject)}
+                onOpenSubject={(semesterId, subjectId) => {
+                  setSelectedSemesterId(semesterId);
+                  setSelectedSubjectId(subjectId);
+                  setSelectedChapterId(null);
+                  setSelectedNoteId(null);
+                  setDesktopView("workspace");
+                }}
+              />
             ) : desktopView === "trash" ? (
               <TrashView items={trashItems} theme={theme} focusMode={focusMode} />
             ) : desktopView === "deadlines" ? (
@@ -810,13 +909,55 @@ export function AppShell({
         {!mobileNoteActive ? (
           <div
             className={
-              mobileTab === "notes" || mobileTab === "trash" || mobileTab === "deadlines"
+              mobileTab === "notes" ||
+              mobileTab === "trash" ||
+              mobileTab === "deadlines" ||
+              mobileTab === "curriculum"
                 ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden"
                 : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto skyward-canvas"
             }
           >
             {mobileTab === "subjects" ? (
               renderHierarchyPanel(true)
+            ) : mobileTab === "curriculum" ? (
+              <CurriculumManagerView
+                semesters={semesters}
+                showArchived={showArchived}
+                onToggleShowArchived={() => setShowArchived((prev) => !prev)}
+                theme={theme}
+                focusMode={focusMode}
+                onBack={() => setMobileTab("subjects")}
+                onCreateSemester={(preset) => {
+                  setEditingSemester(null);
+                  setSemesterPreset(preset ?? null);
+                  setSemesterModalOpen(true);
+                }}
+                onEditSemester={(semester) => {
+                  setEditingSemester(semester);
+                  setSemesterPreset(null);
+                  setSemesterModalOpen(true);
+                }}
+                onDeleteSemester={(semester) => void requestDeleteSemester(semester)}
+                onCreateSubject={(semesterId) => {
+                  setEditingSubject(null);
+                  setSubjectTargetSemesterId(semesterId);
+                  setSubjectModalOpen(true);
+                }}
+                onEditSubject={(subject) => {
+                  setEditingSubject(subject);
+                  setSubjectTargetSemesterId(subject.semesterId);
+                  setSubjectModalOpen(true);
+                }}
+                onDeleteSubject={(subject) => void requestDeleteSubject(subject)}
+                onOpenSubject={(semesterId, subjectId) => {
+                  setSelectedSemesterId(semesterId);
+                  setSelectedSubjectId(subjectId);
+                  setSelectedChapterId(null);
+                  setSelectedNoteId(null);
+                  setDesktopView("workspace");
+                  setMobileTab("notes");
+                }}
+              />
             ) : mobileTab === "trash" ? (
               <TrashView items={trashItems} theme={theme} focusMode={focusMode} />
             ) : mobileTab === "deadlines" ? (
@@ -894,31 +1035,50 @@ export function AppShell({
       <SemesterModal
         open={semesterModalOpen}
         initial={editingSemester}
-        onClose={() => setSemesterModalOpen(false)}
+        defaultName={semesterPreset?.name}
+        onClose={() => {
+          setSemesterModalOpen(false);
+          setSemesterPreset(null);
+        }}
         onSubmit={async (values) => {
           if (editingSemester) {
             await updateSemester(editingSemester.id, values);
+          } else if (semesterPreset?.insertAfterSemesterId) {
+            const created = await createSemesterAtPosition(
+              values,
+              semesterPreset.insertAfterSemesterId,
+            );
+            if (created.isCurrent || !selectedSemesterId) {
+              setSelectedSemesterId(created.id);
+            }
           } else {
             const created = await createSemester(values);
             setSelectedSemesterId(created.id);
           }
+          setSemesterPreset(null);
         }}
       />
 
       <SubjectModal
         open={subjectModalOpen}
         initial={editingSubject}
-        onClose={() => setSubjectModalOpen(false)}
+        onClose={() => {
+          setSubjectModalOpen(false);
+          setSubjectTargetSemesterId(null);
+        }}
         onSubmit={async (values) => {
+          const targetSemId = subjectTargetSemesterId ?? selectedSemesterId;
           if (editingSubject) {
             await updateSubject(editingSubject.id, values);
-          } else if (selectedSemesterId) {
+          } else if (targetSemId) {
             const created = await createSubject({
-              semesterId: selectedSemesterId,
+              semesterId: targetSemId,
               ...values,
             });
+            setSelectedSemesterId(targetSemId);
             setSelectedSubjectId(created.id);
           }
+          setSubjectTargetSemesterId(null);
         }}
       />
 

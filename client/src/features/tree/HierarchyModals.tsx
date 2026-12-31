@@ -14,11 +14,13 @@ import { Modal } from "../../components/ui/Modal";
 export function SemesterModal({
   open,
   initial,
+  defaultName,
   onClose,
   onSubmit,
 }: {
   open: boolean;
   initial?: Semester | null;
+  defaultName?: string;
   onClose: () => void;
   onSubmit: (values: {
     name: string;
@@ -35,11 +37,11 @@ export function SemesterModal({
 
   useEffect(() => {
     if (!open) return;
-    setName(initial?.name ?? "");
+    setName(initial?.name ?? defaultName ?? "");
     setStartDate(initial?.startDate ?? "");
     setEndDate(initial?.endDate ?? "");
-    setIsCurrent(initial?.isCurrent ?? true);
-  }, [open, initial]);
+    setIsCurrent(initial?.isCurrent ?? (defaultName ? false : true));
+  }, [open, initial, defaultName]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

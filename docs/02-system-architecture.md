@@ -1,360 +1,554 @@
-# 02 — Kiến trúc Hệ thống & Công nghệ: **Studa**
+# 02 — Kiến trúc Hệ thống (System Architecture): Studa
 
-> **Tên ứng dụng:** Studa  
-> **Phiên bản tài liệu:** v1.0 (Gate 2 — Chờ duyệt)  
-> **Tài liệu liên quan:** [01-product-prd.md](./01-product-prd.md)  
-> **Ngày lập:** 29/12/2026  
-> **Lưu ý bảo mật:** Tài liệu không chứa IP thật, mật khẩu, token hay nội dung `.env` — chỉ dùng placeholder (`<domain>`, `<vps-host>`, `<owner>`).
-
----
-
-## 1. Quyết định Kiến trúc & Tech Stack (ADR)
-
-Toàn bộ stack được chọn theo 3 tiêu chí: **đồng bộ với hệ sinh thái quen thuộc trên máy/VPS**, **nhẹ RAM trên VPS đơn (`mem_limit: 192m`)**, và **hỗ trợ offline-first + đóng gói Android mượt từ 1 codebase duy nhất**.
-
-| Tầng | Công nghệ chọn | Lý do chọn | Đánh đổi (Trade-offs) |
-|---|---|---|---|
-| **Monorepo** | `npm workspaces` (`client/`, `server/`, `shared/`, `docs/`) | Không cần cài thêm Turborepo/Nx; chia sẻ trực tiếp kiểu TypeScript và Zod schema giữa Web, Android và API. | Script build chạy tuần tự (`shared` → `client`/`server`), chấp nhận được với quy mô 1 app cá nhân. |
-| **Frontend (Web + Android)** | React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + TanStack Query | Khởi động nhanh, bundle gọn, tương thích tốt với token màu/spacing từ `DESIGN.md`. | Cần tự cấu hình Service Worker/caching hợp lý để chạy Web offline mượt. |
-| **Trình soạn thảo** | **TipTap** (ProseMirror) | Hỗ trợ sẵn phím tắt Markdown (`#`, `- [ ]`, code fence), Heading H1–H3, TaskList, CodeBlock (`lowlight`), công thức toán LaTeX (`KaTeX`), custom node cho Ảnh & PDF. | Lưu đồng thời `content_json` (render/chỉnh sửa chuẩn) và `content_text` (tìm kiếm toàn văn offline/server). |
-| **Offline-First Local Store** | **Dexie.js** (IndexedDB) | Lưu trọn bộ cây học tập, ghi chú, hàng đợi `sync_outbox` và cache blob đính kèm ngay trên thiết bị; thao tác đọc/viết/tìm kiếm < 100ms kể cả khi mất mạng. | Cần viết lớp đồng bộ delta hai chiều và xử lý xung đột cẩn thận thay vì chỉ gọi REST trực tiếp. |
-| **Mobile Android** | **Capacitor 7** (`@capacitor/camera`, `filesystem`, `local-notifications`, `network`, `preferences`) | Tái sử dụng 100% UI/Logic của Web thành file APK thật, có camera chụp bảng, lưu file offline và thông báo cục bộ đúng giờ. | Hiệu năng cuộn danh sách rất dài hơi kém native thuần; tối ưu bằng virtual list nếu vượt vài trăm ghi chú/môn. |
-| **Backend + Static SPA** | **Hono** (Node.js 22) + **Drizzle ORM** + **Zod** + **PostgreSQL 16** (1 container duy nhất) | Hono rất nhẹ, gộp phục vụ `/api/v1/*` và file tĩnh `client/dist` giúp chỉ tốn **1 container (`mem_limit: 192m`)**, cổng nội bộ `3300`. | Khi scale rất lớn mới cần tách CDN/static riêng; ở quy mô 1 người dùng thì gọn và ổn định nhất. |
-| **Storage đính kèm** | Docker Volume `apps_studa_uploads` mount tại `/data/uploads` (ngoài webroot) | Tự chủ dữ liệu 100%, không tốn phí S3/R2, tích hợp thẳng vào luồng backup VPS hằng ngày. | Dung lượng phụ thuộc SSD của VPS; kiểm soát bằng giới hạn ảnh ≤ 10 MB, PDF ≤ 25 MB. |
+> **Tên tài liệu:** 02-system-architecture.md  
+> **Phiên bản:** v1.0 Gate 2 — Chờ duyệt  
+> **Ngày:** 29/12/2026  
+> **Dẫn chiếu:** `docs/01-product-prd.md` (v1.0, Gate 1 — Chờ duyệt)  
+> **Mối quan hệ:** Hệ thống này triển khai đúng các yêu cầu của PRD v1.0 (thiết bị cá nhân, offline-first, đồng bộ hai chiều, lưu trữ đính kèm).  
+> **Lưu ý bảo mật:** Không chứa bất kỳ IP, mật khẩu, token hay secret thật nào. Sử dụng placeholder `<domain>` và `<vps-host>`.
 
 ---
 
-## 2. Kiến trúc Tổng thể & Luồng Đồng bộ Offline-First
+## 1. ADR: Lựa chọn Tech Stack & Đánh đổi (Architecture Decision Records)
 
-### 2.1. Sơ đồ kiến trúc tổng thể
+### 1.1 Tổng quan cấu trúc Monorepo
+
+Ứng dụng được tổ chức theo **Monorepo npm workspaces** với bốn gói cốt lõi:
+
+| Gói | Vai trò | Công nghệ chính |
+|-----|---------|-----------------|
+| `client/` | Frontend SPA (Web) | React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + TanStack Query + TipTap |
+| `server/` | Backend API + Static SPA gộp | Hono (Node.js 22) + Drizzle ORM + Zod + PostgreSQL 16 |
+| `shared/` | Schema & validator dùng chung | Drizzle schema, Zod validators, kiểu TypeScript dùng chung |
+| `docs/` | Tài liệu dự án | ADR, PRD, thiết kế UX |
+
+Thiết bị di động đóng gói từ cùng codebase Web:
+
+| Gói | Vai trò | Công nghệ chính |
+|-----|---------|-----------------|
+| `android/` | Ứng dụng Android APK | Capacitor 7 |
+
+### 1.2 Chi tiết lựa chọn công nghệ
+
+| Thành phần | Lựa chọn | Lý do chọn | Trade-off |
+|------------|----------|-------------|-----------|
+| **Monorepo** | npm workspaces (`client/`, `server/`, `shared/`, `docs/`) | Một kho nguồn duy nhất, chia type & schema giữa client/server, tái sử dụng tiện ích, build nhanh hơn multi-repo. | Quản lý `node_modules` lớn hơn; cần đồng bộ version các gói. |
+| **Frontend** | React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + TanStack Query | React 19 hiện đại, TypeScript đảm bảo type-safe, Vite 6 hot-reload nhanh (<100 ms), Tailwind responsive tốt cho Web + Android, TanStack Query caching & đồng bộ ngoài boxes. | React 19 vẫn mới (vẫn beta trong một số channel), cần theo dõi bản sửa lỗi. |
+| **Editor** | TipTap (ProseMirror) | Shortcuts Markdown (H1–H3, `- [ ]`, code block, `$$...$$` LaTeX KaTeX), tô sáng cú pháp code qua lowlight, node Image/PDF riêng cho ghi chú học tập. | Phụ thuộc trình duyệt, chưa hỗ trợ editing hoàn toàn offbox trên desktop nếu không cấu hình. |
+| **Local store** | Dexie.js (IndexedDB) + hàng đợi `sync_outbox` + cache file đính kèm (<100 ms) | IndexedDB cho đọc/ghi offline tối ưu; outbox đảm bảo không mất dữ liệu khi offline → online; cache file <100 ms phục vụ tải lại hình/PDF nhanh. | Cần xử lý xung đột khi cùng ghi chú được sửa trên hai thiết bị. |
+| **Mobile** | Capacitor 7 (`@capacitor/camera`, `filesystem`, `local-notifications`, `network`, `preferences`) | Xuất Android APK từ cùng codebase Web, truy cập camera/chụp bảng, lưu file cục bộ, thông báo nhắc dù mất mạng, quản lý config trên thiết bị. | Cần chuẩn hóa asset (hình, font) cho cả Web và Mobile. |
+| **Backend** | Hono (Node.js 22) + Drizzle ORM + Zod + PostgreSQL 16 | Hono xây dựng API + Static SPA trong **một container duy nhất**; Drizzle ORM query building sạch; Zod validate đầu vào; PostgreSQL 16 với `mem_limit 192m` (ít tài nguyên VPS), cổng nội bộ `3300`. | Hono nhỏ gọn hơn Express, ít middlewares sẵn có, cần tự thiết kế route rõ ràng. |
+| **Storage đính kèm** | Docker volume `apps_studa_uploads` mount `/data/uploads` ngoài webroot | Lưu file ảnh/PDF ngoài webroot (không bị xóa nếu webroot rebuild), volume độc lập, dễ backup hàng ngày. | Cần cấu hình volume trên VPS, không dùng cloud storage (S3) cho MVP v1. |
+
+### 1.3 Bảng lý do chọn & Trade-offs (tóm tắt)
+
+| Mục tiêu | Giải pháp | Lý do ngắn gọn | Trade-off chính |
+|----------|-----------|----------------|-----------------|
+| Offline-first nhanh, không mất dữ liệu | Dexie.js + outbox `sync_outbox` | IndexedDB local, hàng đợi sync, cache file <100 ms | Phải xử lý xung đột hai thiết bị |
+| Soạn thảo học tập (Markdown, LaTeX, code, ảnh/PDF) | TipTap (ProseMirror) | Các node/extension đã có sẵn, phát triển nhanh | Kích thước bundle lớn hơn so với textarea thuần |
+| APK Android từ code Web | Capacitor 7 | Một lần build → APK, truy cập hardware thiết bị | Cần duy trì asset cho hai nền tảng |
+| API + SPA trong 1 container | Hono (Node.js 22) | Tiết kiệm RAM, cổng nội bộ 3300, mem_limit 192m | Ít tooling so với Express |
+| Lưu đính kèm an toàn | Docker volume `apps_studa_uploads` | Ngoài webroot, dễ backup, không bị xóa tự động | Không dùng cloud (S3) ở v1 |
+| Base dữ liệu đơn vị | PostgreSQL 16 + Drizzle | Dữ liệu quan hệ mạnh, migration rõ ràng | Cần thiết kế schema thủ công cho v1.0 |
+
+---
+
+## 2. Kiến trúc tổng thể & Luồng Đồng bộ Offline-First
+
+### 2.1 Sơ đồ luồng dữ liệu (Mermaid flowchart LR)
 
 ```mermaid
 flowchart LR
-    subgraph Clients["Thiết bị Người dùng (Offline-First)"]
-        Web["Web Browser (Laptop)<br/>React 19 + TipTap"]
-        Android["Android APK (Capacitor 7)<br/>Camera + Local Notifications"]
-        LocalDB[("Dexie.js (IndexedDB)<br/>+ sync_outbox + file cache")]
-        Web <--> LocalDB
-        Android <--> LocalDB
+    subgraph Client["Thiết bị người dùng"]
+        W[Web / Android Capacitor<br/>Dexie.js IndexedDB + outbox]
+    end
+    subgraph Edge["Reverse Proxy & Ingress"]
+        C[Caddy HTTPS<br/>studa.<domain>:443<br/>reverse_proxy]
+    end
+    subgraph Server["Backend + Static SPA (1 container)"]
+        S[studa-web:3300<br/>Hono API + Static SPA<br/>mem_limit 192m]
+    end
+    subgraph Data["Dữ liệu & lưu trữ (VPS)"]
+        P[infra-postgres<br/>studa_db]
+        V[Volume apps_studa_uploads<br/>mount /data/uploads<br/>ngoài webroot]
     end
 
-    Caddy["infra-caddy (HTTPS)<br/>studa.<domain>"]
-    App["studa-web:3300<br/>Hono API + Static SPA<br/>(mem_limit: 192m)"]
-    PG[("infra-postgres<br/>studa_db (PostgreSQL 16)")]
-    Vol[("Volume: apps_studa_uploads<br/>/data/uploads")]
-
-    Clients <-->|"HTTPS JSON / Multipart"| Caddy
-    Caddy <-->|"web_net"| App
-    App <-->|"Drizzle (role: studa_app)"| PG
-    App <-->|"File I/O (UUID key)"| Vol
+    W <-->|HTTPS (Web) / API (Android)| C
+    C <-->|HTTP nội bộ| S
+    S <-->|SQL (Drizzle)| P
+    S <-->|FILE READ/WRITE| V
 ```
 
-### 2.2. Luồng đồng bộ hai chiều & Xử lý xung đột (Delta Sync)
+**Giải thích sơ đồ:**
+
+- **Web / Android** hoạt động offline nhờ Dexie.js (IndexedDB); mọi thao tác tạo/sửa/xóa được đẩy vào hàng đợi `sync_outbox`.
+- Khi có mạng, thiết bị gọi **Caddy HTTPS** (`studa.<domain>:443`) → **studa-web:3300** (Hono API + Static SPA trong container duy nhất).
+- Backend ghi vào **PostgreSQL 16** (`infra-postgres`, `studa_db`) và lưu file đính kèm vào volume `apps_studa_uploads` tại `/data/uploads` (ngoài webroot).
+
+### 2.2 Sơ đồ Luồng Đồng bộ Offline-First (Mermaid sequenceDiagram)
 
 ```mermaid
 sequenceDiagram
-    participant C as Client (Web / Android + Dexie)
-    participant S as studa-web API (Hono)
-    participant DB as PostgreSQL (studa_db)
+    participant U as Người dùng (thiết bị offline)
+    participant D as Dexie.js (IndexedDB local + sync_outbox)
+    participant A as Caddy HTTPS<br/>studa.<domain>:443
+    participant S as Hono API<br/>studa-web:3300
+    participant P as infra-postgres<br/>studa_db
 
-    Note over C: Người dùng tạo/sửa ghi chú khi Offline
-    C->>C: Lưu tức thì vào Dexie + ghi mục vào sync_outbox
+    Note over U,D: Người dùng soạn/ghi chú khi MẤT MẠNG<br/>Auto-save → Dexie + hàng đợi sync_outbox
 
-    Note over C: Khi có mạng / mở app / nhấn Đồng bộ
-    C->>S: POST /api/v1/sync/push (batches from sync_outbox)
-    S->>DB: Kiểm tra version & updated_at theo từng bản ghi
+    U->>D: Tạo ghi chú, gõ nội dung, chụp ảnh<br/>(lưu cục bộ, UI hiển thị "Offline · chờ đồng bộ")
+    U->>A: Có mạng → mở app / nhấn "Đồng bộ ngay"
+    A->>S: POST /api/v1/sync/push<br/>đẩy hàng đợi sync_outbox
 
-    alt Không xung đột (version khớp hoặc bản ghi mới)
-        S->>DB: Upsert bản ghi, tăng version = version + 1, gán server updated_at
-        S-->>C: accepted[] + serverCursor mới
-    else Xung đột (cùng note bị sửa trên 2 thiết bị)
-        S->>DB: So sánh updated_at: giữ bản mới hơn làm bản chính
-        S->>DB: Tạo bản sao "[Xung đột] <Tiêu đề>" (is_conflict_copy=true) chứa bản còn lại
-        S-->>C: accepted[] + conflicts[] (kèm bản sao xung đột)
+    Note over S: Kiểm tra version (updated_at)
+    alt Bản trên server mới hơn (xung đột)
+        S->>S: Giữ bản có updated_at mới hơn làm bản chính
+        S->>S: Tạo bản sao "[Xung đột] <Tiêu đề> — <Thiết bị / Thời gian>"
+        S->>S: Đánh dấu is_conflict_copy = true trên bản sao
+        S-->>A: Trả về warning xung đột (không mất dữ liệu)
+        A-->>U: Hiển thị cảnh báo, người dùng đối chiếu & giữ phần cần thiết
+    else Không xung đột
+        S->>P: INSERT/UPDATE vào studa_db<br/>file → volume apps_studa_uploads
+        S-->>A: 200 OK, đồng bộ thành công
     end
 
-    C->>S: GET /api/v1/sync/pull?cursor=<last_sync_at>&limit=200
-    S->>DB: Lấy mọi thay đổi (kể cả deleted_at != null) sau cursor
-    S-->>C: changes[] + nextCursor + hasMore
-    C->>C: Cập nhật Dexie, xóa mục outbox đã accepted, lưu nextCursor
+    U->>A: GET /api/v1/sync/pull?cursor=<ISO>&limit=200
+    A->>S: Kéo thay đổi mới từ server
+    S->>P: Truy vấn bản ghi thay đổi sau cursor
+    S-->>A: Trả về danh sách thay đổi (limit=200)
+    A-->>U: Áp dụng vào Dexie local, hiển thị "Đã đồng bộ"
 ```
+
+**Quy tắc xử lý xung đột (theo PRD §5.2):**
+
+1. Thiết bị đồng bộ sau phát hiện phiên bản trên server mới hơn bản gốc của nó.
+2. **Không** ghi đè im lặng làm mất dữ liệu.
+3. Giữ bản có `updated_at` mới hơn làm Ghi chú chính.
+4. Tự động tạo bản sao `"[Xung đột] <Tiêu đề> — <Thiết bị / Thời gian>"` chứa phiên bản còn lại, gán `is_conflict_copy = true`.
+5. Người dùng mở đối chiếu, giữ phần cần thiết rồi xóa bản sao xung đột.
 
 ---
 
-## 3. Mô hình Dữ liệu (PostgreSQL ERD & Dexie Mirror)
+## 3. Mô hình dữ liệu PostgreSQL & Dexie Mirror
 
-### 3.1. Sơ đồ quan hệ thực thể (ERD)
+### 3.1 Sơ đồ ER (Mermaid erDiagram)
 
 ```mermaid
 erDiagram
-    OWNER_ACCOUNT ||--o{ AUTH_SESSIONS : has
-    SEMESTERS ||--o{ SUBJECTS : contains
-    SUBJECTS ||--o{ CHAPTERS : contains
-    SUBJECTS ||--o{ NOTES : organizes
-    CHAPTERS ||--o{ NOTES : groups
-    NOTES ||--o{ NOTE_TAGS : tagged_with
-    TAGS ||--o{ NOTE_TAGS : used_in
-    NOTES ||--o{ ATTACHMENTS : attaches
-    SUBJECTS ||--o{ REMINDERS : tracks
-    NOTES ||--o{ REMINDERS : links_optional
+    OWNER_ACCOUNT ||--o{ AUTH_SESSION : has
+    OWNER_ACCOUNT ||--o{ SEMESTER : owns
+    SEMESTER ||--o{ SUBJECT : contains
+    SUBJECT ||--o{ CHAPTER : contains
+    CHAPTER ||--o{ NOTE : contains
+    NOTE ||--o{ NOTE_TAG : tagged
+    TAG ||--o{ NOTE_TAG : tagged
+    NOTE ||--o{ ATTACHMENT : attaches
+    NOTE ||--o{ REMINDER : reminds
 
     OWNER_ACCOUNT {
         uuid id PK
-        text email UK
-        text password_hash
-        timestamptz created_at
+        varchar email UK
+        varchar password_hash
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
-    AUTH_SESSIONS {
+
+    AUTH_SESSION {
         uuid id PK
-        uuid owner_id FK
-        text token_hash UK
-        text device_type
-        timestamptz expires_at
-        timestamptz created_at
+        uuid user_id FK
+        varchar token_hash
+        timestamp expires_at
+        timestamp last_used
     }
-    SEMESTERS {
+
+    SEMESTER {
         uuid id PK
-        text name
+        varchar title
         date start_date
         date end_date
-        boolean is_current
-        boolean is_archived
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        boolean current
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
-    SUBJECTS {
+
+    SUBJECT {
         uuid id PK
-        uuid semester_id FK
-        text code
-        text name
-        text color_token
-        int sort_order
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        varchar code
+        varchar color
+        varchar title
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
-    CHAPTERS {
+
+    CHAPTER {
         uuid id PK
         uuid subject_id FK
-        text title
-        int sort_order
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        integer order_index
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
-    NOTES {
+
+    NOTE {
         uuid id PK
-        uuid subject_id FK
         uuid chapter_id FK
-        text title
+        uuid subject_id FK
         jsonb content_json
         text content_text
         boolean is_pinned
         boolean is_conflict_copy
         uuid conflict_source_id
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
         int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
     }
-    TAGS {
+
+    TAG {
         uuid id PK
-        text name UK
-        text slug UK
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        varchar name
     }
-    NOTE_TAGS {
-        uuid note_id PK,FK
-        uuid tag_id PK,FK
-        timestamptz updated_at
-        timestamptz deleted_at
+
+    NOTE_TAG {
+        uuid note_id FK
+        uuid tag_id FK
     }
-    ATTACHMENTS {
+
+    ATTACHMENT {
         uuid id PK
         uuid note_id FK
-        text kind
-        text original_name
-        text mime_type
+        varchar kind        -- image | pdf
+        varchar mime_type
         bigint size_bytes
-        text storage_key UK
-        text sha256
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        varchar storage_key -- UUID ngoài webroot
+        varchar sha256
+        uuid uploaded_by FK
+        timestamp uploaded_at
+        timestamp deleted_at
     }
-    REMINDERS {
+
+    REMINDER {
         uuid id PK
-        uuid subject_id FK
         uuid note_id FK
-        text title
-        text kind
-        text priority
-        timestamptz due_at
+        varchar kind        -- deadline | review
+        varchar priority    -- low | medium | high
+        timestamp due_at
         int notify_before_minutes
         boolean is_completed
-        int version
-        timestamptz created_at
-        timestamptz updated_at
-        timestamptz deleted_at
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 
-### 3.2. Quy ước chung cho Sync, Soft-Delete & Mirror trên Dexie
-- **Khóa chính UUIDv7/UUIDv4 sinh tại client:** cho phép tạo bản ghi mới hoàn toàn khi offline mà không chờ server cấp ID.
-- **Trường đồng bộ bắt buộc trên bảng nghiệp vụ:** `created_at`, `updated_at`, `deleted_at` (soft-delete vào Thùng rác **30 ngày**), `version` (`INT` tăng dần mỗi lần ghi thành công).
-- **Trường nội dung của `notes`:**
-  - `content_json` (`JSONB`): tài liệu gốc TipTap/ProseMirror.
-  - `content_text` (`TEXT`): văn bản thuần trích xuất sẵn phục vụ tìm kiếm toàn văn offline (Dexie) và index trên PostgreSQL.
-  - `is_conflict_copy` (`BOOLEAN`) + `conflict_source_id` (`UUID NULL`): đánh dấu bản sao xung đột sinh ra khi sửa đồng thời 2 thiết bị.
-- **Bảng đính kèm (`attachments`):** `kind` ∈ `{image, pdf}`, lưu `mime_type`, `size_bytes`, `storage_key` (UUID ngẫu nhiên, không dùng tên file gốc trên đĩa) và `sha256` để kiểm tra toàn vẹn/chống trùng lặp cache.
-- **Bảng nhắc việc (`reminders`):** `kind` ∈ `{deadline, review}`, `priority` ∈ `{low, medium, high}`, `due_at`, `notify_before_minutes`, `is_completed`.
-- **Dexie Mirror (chỉ ở client):** phản chiếu 8 bảng nghiệp vụ trên + 2 bảng cục bộ:
-  - `sync_outbox`: danh sách thay đổi chưa đẩy lên server (`op_id`, `entity`, `entity_id`, `payload`, `base_version`, `retries`).
-  - `file_cache`: metadata và blob/URI file ảnh/PDF đã cache offline.
+### 3.2 Bảng đặc tả chi tiết các bảng
 
-### 3.3. Chỉ mục (Index) trọng yếu & Chiến lược Migration
-- **Index đồng bộ:** `(updated_at)` trên tất cả bảng nghiệp vụ để `sync/pull` theo `cursor` chạy nhanh.
-- **Index truy vấn chính:**
-  - `subjects (semester_id, deleted_at, sort_order)`
-  - `chapters (subject_id, deleted_at, sort_order)`
-  - `notes (subject_id, chapter_id, is_pinned, deleted_at, updated_at DESC)`
-  - `reminders (is_completed, due_at, deleted_at)`
-  - `attachments (note_id, deleted_at)`
-  - `GIN index` trên `notes (to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(content_text,'')))` phục vụ search server-side khi cần.
-- **Migration (*Expand & Contract* với Drizzle):**
-  - Quản lý schema bằng `drizzle-kit generate` và áp dụng bằng role `studa_migrate` riêng biệt.
-  - Đợt 1 (*Expand*): chỉ thêm bảng/cột mới (`NULL` hoặc có `DEFAULT`) để container cũ và mới cùng chạy an toàn khi `docker rollout`.
-  - Đợt 2 (*Contract*): ở lần deploy kế tiếp sau khi container cũ đã tắt hẳn mới xóa cột không còn dùng. Luôn chạy `pg_dump` trước khi migrate production.
+| Bảng | Cột quan trọng | Mô tả |
+|------|-----------------|-------|
+| `owner_account` | `id UUID PK`, `email UK`, `password_hash`, `created_at`, `updated_at`, `deleted_at` | Tài khoản chủ sở hữu duy nhất. `id` sinh UUIDv7 (hoặc v4). |
+| `auth_sessions` | `id UUID PK`, `user_id FK`, `token_hash`, `expires_at`, `last_used` | Phiên đăng nhập; `token_hash` dùng Argon2id (không lưu plaintext). |
+| `semesters` | `id UUID PK`, `title`, `start_date`, `end_date`, `current`, `created_at`, `updated_at`, `deleted_at` | Học kỳ; `deleted_at` để đưa vào Thùng rác (30 ngày). |
+| `subjects` | `id UUID PK`, `code`, `color`, `title`, `created_at`, `updated_at`, `deleted_at` | Môn học trong một học kỳ. |
+| `chapters` | `id UUID PK`, `subject_id FK`, `order_index`, `created_at`, `updated_at`, `deleted_at` | Chương / buổi học. |
+| `notes` | `id UUID PK`, `chapter_id FK`, `subject_id FK`, `content_json JSONB`, `content_text TEXT`, `is_pinned`, `is_conflict_copy`, `conflict_source_id`, `created_at`, `updated_at`, `deleted_at`, `version INT` | Ghi chú; `content_json` JSONB để lưu định dạng editor, `content_text` TEXT fallback cho tìm kiếm. |
+| `tags` | `id UUID PK`, `name` | Tag ghi chú. |
+| `note_tags` | `note_id FK`, `tag_id FK` | Bảng trung gian nhiều-nhiều. |
+| `attachments` | `id UUID PK`, `note_id FK`, `kind (image\|pdf)`, `mime_type`, `size_bytes`, `storage_key`, `sha256`, `uploaded_by FK`, `uploaded_at`, `deleted_at` | Đính kèm ảnh/PDF; `storage_key` là UUID ngoài webroot. |
+| `reminders` | `id UUID PK`, `note_id FK`, `kind (deadline\|review)`, `priority`, `due_at`, `notify_before_minutes`, `is_completed`, `created_at`, `updated_at` | Nhắc deadline/Ôn tập. |
+
+#### Quy ước chung toàn bảng
+
+- **Khóa chính:** `id UUID PK`. Sinh client-side bằng **UUIDv7** (khuyến khích) hoặc **UUIDv4**.
+- **Thời gian:** `created_at`, `updated_at` (`timestamptz`), `deleted_at` (`timestamptz`, nullable). `deleted_at` dùng để đưa vào **Thùng rác 30 ngày**, sau đó mới xóa vĩnh viễn (soft-delete).
+- **Bản 주도:** `version INT DEFAULT 1` dùng cho kiểm tra optimistic concurrency khi đồng bộ.
+- **Dữ liệu editor:** `content_json JSONB` lưu cấu trúc TipTap/ProseMirror; `content_text TEXT` dùng để tìm kiếm toàn văn nhanh.
+
+### 3.3 Index quan trọng
+
+| Index | Cột | Lý do |
+|-------|-----|-------|
+| `idx_notes_subject` | `notes(subject_id)` | Truy vấn ghi chú theo môn học nhanh. |
+| `idx_notes_chapter` | `notes(chapter_id)` | Truy vấn ghi chú theo chương nhanh. |
+| `idx_notes_content` | `notes USING GIN (content_text)` | Tìm kiếm toàn văn offline trên nội dung ghi chú. |
+| `idx_notes_pinned` | `notes(is_pinned)` | Lọc ghi chú đã ghim lên đầu danh sách. |
+| `idx_auth_session_user` | `auth_sessions(user_id, expires_at)` | Tra cứu phiên và dọn hết hạn (TTL). |
+| `idx_semester_range` | `semesters(start_date, end_date)` | Truy vấn học kỳ theo khoảng thời gian. |
+| `idx_attachment_storage` | `attachments(storage_key)` | Tìm file đính kèm theo khóa lưu trữ. |
+| `idx_reminder_due` | `reminders(due_at)` | Lọc nhắc việc sắp tới / quá hạn. |
+
+### 3.4 Chiến lược migration Expand & Contract (Drizzle ORM)
+
+**Expand (thêm mới, không xóa cột cũ):**
+
+1. Thêm `version INT DEFAULT 1` vào bảng `notes`.
+2. Thêm `is_conflict_copy BOOLEAN DEFAULT FALSE` và `conflict_source_id UUID`.
+3. Tạo bảng trung gian `note_tags` (nhiều-nhiều giữa `notes` và `tags`).
+4. Tạo bảng `attachments` và `reminders`.
+
+**Contract (xóa cột cũ sau khi đã di chuyển dữ liệu):**
+
+- Giai đoạn 2: tách `notes` ra `base_notes` (chứa `content_json`, `content_text`) và `conflict_notes` (chứa `is_conflict_copy`, `conflict_source_id`, `version` mới). Sau khi migration dữ liệu sang `base_notes`, cột `content_json` có thể được loại bỏ khỏi `notes` nếu cần.
+
+**Ví dụ migration Drizzle:**
+
+```sql
+-- Giai đoạn 1: Expand
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS version INT DEFAULT 1;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN DEFAULT FALSE;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS is_conflict_copy BOOLEAN DEFAULT FALSE;
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS conflict_source_id UUID;
+
+CREATE INDEX IF NOT EXISTS idx_notes_content ON notes USING GIN (content_text);
+CREATE INDEX IF NOT EXISTS idx_notes_subject ON notes (subject_id);
+CREATE INDEX IF NOT EXISTS idx_notes_chapter ON notes (chapter_id);
+
+-- Giai đoạn 2: Contract (sau khi đã di chuyển dữ liệu sang base_notes)
+-- ALTER TABLE notes DROP COLUMN IF EXISTS content_json;
+```
 
 ---
 
-## 4. Hợp đồng API (`/api/v1/*`)
+## 4. Hợp đồng API `/api/v1/*`
 
-### 4.1. Danh sách endpoint
+### 4.1 Danh sách endpoint
 
-| Method | Endpoint | Auth | Mô tả ngắn |
-|---|---|---|---|
-| `GET` | `/api/v1/health` | Public | Kiểm tra sống và kết nối PostgreSQL cho `docker-rollout` healthcheck. |
-| `POST` | `/api/v1/auth/login` | Public (Rate-limited) | Đăng nhập tài khoản chủ; Web trả cookie `HttpOnly; Secure; SameSite=Lax`, Android trả `{ accessToken, expiresAt }`. |
-| `POST` | `/api/v1/auth/logout` | Required | Hủy phiên hiện tại trong `auth_sessions` và xóa cookie/token. |
-| `GET` | `/api/v1/auth/me` | Required | Trả thông tin phiên hiện tại và trạng thái kết nối. |
-| `POST` | `/api/v1/sync/push` | Required | Đẩy lô thay đổi từ `sync_outbox` lên server; trả `accepted[]`, `conflicts[]`, `serverCursor`. |
-| `GET` | `/api/v1/sync/pull?cursor=<iso>&limit=200` | Required | Kéo mọi thay đổi (gồm `deleted_at`) có `updated_at > cursor`; trả `changes[]`, `nextCursor`, `hasMore`. |
-| `POST` | `/api/v1/attachments` | Required | Upload `multipart/form-data` (ảnh ≤ 10 MB, PDF ≤ 25 MB), kiểm tra magic bytes & lưu vào `/data/uploads`. |
-| `GET` | `/api/v1/attachments/:id/file` | Required | Stream file đính kèm (có `X-Content-Type-Options: nosniff` và `Cache-Control: private`). |
-| `DELETE` | `/api/v1/attachments/:id` | Required | Đánh dấu soft-delete đính kèm (dọn file vật lý sau khi quá hạn 30 ngày ở Thùng rác). |
+| Phương thức | Đường dẫn | Mô tả | Xác thực | Trả về |
+|-------------|-----------|-------|----------|--------|
+| `GET` | `/api/v1/health` | Kiểm tra sức khỏe (public, dùng cho docker-rollout) | Không | `{ status: "ok", timestamp }` |
+| `POST` | `/api/v1/auth/login` | Đăng nhập chủ sở hữu | HttpOnly Secure SameSite=Lax cookie (Web) / Bearer token (Android) | `{ token, user_id, expires_at }` |
+| `POST` | `/api/v1/auth/logout` | Đăng xuất | — | `{ token_hash }` |
+| `GET` | `/api/v1/auth/me` | Thông tin người dùng hiện tại | — | `{ user_id, email, role }` |
+| `POST` | `/api/v1/sync/push` | Đẩy thay đổi cục bộ lên server | HttpOnly cookie / Bearer token | `{ pushed: true, version }` |
+| `GET` | `/api/v1/sync/pull?cursor=<ISO>&limit=200` | Kéo thay đổi từ server | HttpOnly cookie / Bearer token | Danh sách thay đổi |
+| `POST` | `/api/v1/attachments` | Tải lên file đính kèm | — | `{ id, storage_key, sha256 }` |
+| `GET` | `/api/v1/attachments/:id/file` | Lấy nội dung file | — | binary file |
+| `DELETE` | `/api/v1/attachments/:id` | Xóa đính kèm | — | `{ deleted_at }` |
 
-### 4.2. Chuẩn phản hồi lỗi & Mã HTTP
-Mọi lỗi API trả về một cấu trúc thống nhất (không lộ stack trace hay câu SQL):
+### 4.2 Định dạng lỗi chuẩn
+
+Tất cả lỗi trả về cùng dạng:
 
 ```json
 {
   "error": {
-    "code": "PAYLOAD_TOO_LARGE",
-    "message": "File PDF vượt quá giới hạn 25 MB.",
-    "requestId": "req_01j...",
-    "details": { "maxBytes": 26214400 }
+    "code": "VALIDATION_ERROR",
+    "message": "Mô tả lỗi chi tiết",
+    "requestId": "<uuid>",
+    "details?": { "field": [...], "value": [...] }
   }
 }
 ```
 
-- `400`: Dữ liệu không hợp lệ (lỗi Zod validation).
-- `401`: Chưa đăng nhập hoặc phiên hết hạn (client vẫn giữ dữ liệu cục bộ & nhắc đăng nhập lại).
-- `409`: Xung đột phiên bản (trả kèm dữ liệu đối chiếu nếu gọi thao tác đơn lẻ).
-- `413`: File vượt dung lượng cho phép (`image > 10 MB` hoặc `pdf > 25 MB`).
-- `415`: Định dạng/MIME/magic bytes không nằm trong allowlist.
-- `500`: Lỗi hệ thống nội bộ (log đầy đủ trên server kèm `requestId`).
+### 4.3 Mã HTTP
+
+| Mã | Ý nghĩa | Trường hợp |
+|----|---------|------------|
+| `400` | Bad Request | Payload sai định dạng, thiếu trường bắt buộc. |
+| `401` | Unauthorized | Thiếu token, token hết hạn, sai mật khẩu. |
+| `404` | Not Found | Tài nguyên không tồn tại (ghi chú, attachment…). |
+| `409` | Conflict | Xung đột đồng bộ (cùng ghi chú chỉnh sửa trên 2 thiết bị). |
+| `413` | Payload Too Large | File đính kèm vượt quá dung lượng (ảnh >10 MB, PDF >25 MB). |
+| `415` | Unsupported Media Type | Định dạng file không được phép (ví dụ SVG). |
+| `500` | Internal Server Error | Lỗi hệ thống backend không xác định. |
+
+### 4.4 Ví dụ phản hồi
+
+**Đăng nhập thành công (Web – cookie HttpOnly Secure SameSite=Lax):**
+
+```
+POST /api/v1/auth/login
+Set-Cookie: studa_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/
+```
+
+```json
+{ "status": "ok", "data": { "user_id": "...", "expires_at": "..." } }
+```
+
+**Đăng nhập thành công (Android – Bearer):**
+
+```
+Authorization: Bearer <token>
+```
+
+**Đẩy đồng bộ:**
+
+```
+POST /api/v1/sync/push
+Content-Type: application/json
+```
+```json
+{ "changes": [ { "id": "note-...", "version": 3 }, { "id": "attachment-...", "kind": "pdf" } ] }
+```
+
+**Kéo đồng bộ:**
+
+```
+GET /api/v1/sync/pull?cursor=2026-12-29T08:00:00Z&limit=200
+```
 
 ---
 
 ## 5. Nền tảng Bảo mật Single-User
 
-Áp dụng chọn lọc theo chuẩn bảo mật nhiều lớp trong workspace cho quy mô 1 chủ sở hữu:
+### 5.1 Fail-closed startup
 
-1. **Fail-closed startup:** Khi server khởi động, nếu thiếu `DATABASE_URL`, `AUTH_SECRET`, `UPLOAD_DIR` hoặc `CORS_ORIGINS` thì ghi log lỗi rõ và **thoát ngay (`exit 1`)**, không tự fallback giá trị cứng.
-2. **Xác thực 1 chủ sở hữu:**
-   - Không có endpoint `/register` công khai; tài khoản duy nhất được khởi tạo qua lệnh seed từ biến môi trường.
-   - Mật khẩu băm bằng **Argon2id**; session token lưu dạng băm `SHA-256` trong `auth_sessions`.
-   - Rate-limit chống brute-force cho `POST /api/v1/auth/login` bằng **in-memory bounded store có TTL và giới hạn số key** (không cần triển khai Redis riêng).
-3. **PostgreSQL least-privilege:** Tách riêng role `studa_app` (chỉ có `SELECT, INSERT, UPDATE, DELETE`) và role `studa_migrate` (quyền DDL khi chạy migration).
-4. **Kiểm tra đầu vào & Chống SQLi:** Validate toàn bộ body/query/params bằng **Zod**; mọi truy vấn đi qua Drizzle parameterized queries, **cấm** nối chuỗi SQL.
-5. **Upload hardening (Ảnh chụp bảng & PDF):**
-   - Kiểm tra đồng thời phần mở rộng, MIME header **và magic bytes** thực tế của file.
-   - Allowlist chặt: `image/jpeg`, `image/png`, `image/webp` (≤ 10 MB); `application/pdf` (≤ 25 MB). **Cấm tuyệt đối `SVG`**, HTML hoặc file thực thi.
-   - Đổi tên file lưu trên ổ đĩa thành UUID ngẫu nhiên trong `/data/uploads` (ngoài webroot); trả header `X-Content-Type-Options: nosniff`.
-6. **CORS chặt:** Chỉ cho phép origin Web `https://studa.<domain>` và các origin nội bộ của Capacitor Android (`https://localhost`, `capacitor://localhost`).
-7. **Vệ sinh mã nguồn & Git:** Chặn `.env`, key ký APK (`*.keystore`, `*.jks`), file dump DB trong `.gitignore`.
+Backend khởi động **fail-closed**: nếu thiếu một trong các biến bắt buộc `DATABASE_URL`, `AUTH_SECRET`, `UPLOAD_DIR` thì tiến trình thoát ngay.
 
----
-
-## 6. Hạ tầng Triển khai Self-Host VPS + Docker & CI/CD
-
-Kiến trúc bám sát chuẩn vận hành single-VPS hiện hữu:
-
-- **Mạng & Tài nguyên Docker:**
-  - Tham gia mạng dùng chung `web_net`.
-  - Kết nối tới database dùng chung `infra-postgres` (database riêng `studa_db`, role `studa_app`).
-  - Định tuyến HTTPS qua `infra-caddy` bằng `reverse_proxy studa-web:3300` tại `studa.<domain>`.
-  - Giới hạn bộ nhớ container: `mem_limit: 192m`.
-  - **Không đặt `container_name:`** cho service `studa-web` để plugin `docker-rollout` có thể scale tạm 2 container song song khi cập nhật.
-- **Zero-Downtime & Graceful Shutdown:**
-  - Healthcheck `GET http://127.0.0.1:3300/api/v1/health` (chu kỳ `5s`, timeout `3s`, `retries: 10`).
-  - Bắt tín hiệu `SIGINT` / `SIGTERM` để đóng HTTP server và pool DB gọn gàng sau khi hoàn tất request đang mở.
-- **CI/CD GitHub Actions (`.github/workflows/ci-cd.yml`):**
-  1. Runner GitHub chạy: `npm ci` → `typecheck` → `lint` → `test` → `build`.
-  2. Build Docker image (multi-stage, Node.js 22 slim) → push lên `ghcr.io/<owner>/studa` (`latest` và `<sha>`).
-  3. SSH vào `<vps-host>` chạy `docker compose pull studa-web && docker rollout studa-web` (không build trực tiếp trên VPS để tránh chiếm CPU/RAM).
-- **Sao lưu & Khôi phục:**
-  - Bổ sung `studa_db` (dump hằng ngày) và volume `apps_studa_uploads` (đồng bộ tệp đính kèm) vào script backup tự động hiện có trên VPS.
-  - Bổ sung `studa` vào danh sách snapshot cấu hình `.env` (chỉ lưu nội bộ trên VPS và bản backup cục bộ ngoài Git).
-
----
-
-## 7. Cấu trúc Thư mục Monorepo Dự kiến
-
-```text
-studa/
-├── .github/
-│   └── workflows/
-│       └── ci-cd.yml            # CI test/build + Push GHCR + docker rollout
-├── client/                      # React 19 + Vite 6 + Tailwind 4 + TipTap + Dexie
-│   ├── src/
-│   │   ├── components/          # UI primitives bám sát docs/DESIGN.md
-│   │   ├── features/            # auth, tree, editor, attachments, search, reminders, sync
-│   │   ├── lib/                 # dexie db, sync engine, api client, capacitor bridges
-│   │   └── main.tsx
-│   └── vite.config.ts
-├── server/                      # Hono + Drizzle ORM + Zod + Static SPA server
-│   ├── src/
-│   │   ├── db/                  # schema, migrations, seed owner
-│   │   ├── middleware/          # auth, cors, rate-limit, error handler
-│   │   ├── routes/              # health, auth, sync, attachments
-│   │   └── index.ts             # graceful shutdown + fail-closed env check
-│   └── drizzle.config.ts
-├── shared/                      # Kiểu dữ liệu TypeScript & Zod schema dùng chung
-│   └── src/
-│       ├── schemas/             # sync, note, hierarchy, reminder, attachment
-│       └── constants.ts         # giới hạn upload (10MB / 25MB), enum trạng thái
-├── android/                     # Dự án Capacitor 7 Android (build APK)
-├── docs/
-│   ├── 01-product-prd.md        # Pha 1 (Đã duyệt Gate 1)
-│   ├── 02-system-architecture.md # Pha 2 (Chờ duyệt Gate 2)
-│   ├── DESIGN.md                # Pha 3
-│   ├── 03-ux-flows-wireframes.md # Pha 3
-│   ├── 04-implementation-plan.md # Pha 4
-│   ├── 05-qa-release-checklist.md # Pha 6-7
-│   └── 06-operations-maintenance.md # Pha 8
-├── Dockerfile                   # Multi-stage build gộp client/dist + server
-├── docker-compose.dev.yml       # PostgreSQL 16 local cho môi trường dev
-├── .env.example                 # Mẫu biến môi trường (không chứa secret)
-├── .gitignore
-└── package.json                 # npm workspaces
+```bash
+#!/bin/sh
+set -e
+if [ -z "${DATABASE_URL:-}" ] || [ -z "${AUTH_SECRET:-}" ] || [ -z "${UPLOAD_DIR:-}" ]; then
+  echo "FAIL-CLOSED: Missing DATABASE_URL, AUTH_SECRET or UPLOAD_DIR. Exiting." >&2
+  exit 1
+fi
+exec node dist/index.js
 ```
+
+### 5.2 Xác thực & Quản lý phiên
+
+- **Chỉ có 1 owner duy nhất**, không có endpoint `/register` công khai.
+- Mật khẩu băm bằng **Argon2id** (chi phí cao, không lưu plaintext).
+- **Web:** phiên lưu trong cookie `HttpOnly`, `Secure`, `SameSite=Lax`.
+- **Android:** token Bearer lưu an toàn trên thiết bị (Capacitor Preferences, mã hóa nếu có thể).
+- **Rate-limit brute-force login:** in-memory `Map<email, { count, reset_at }>` với TTL giới hạn (ví dụ 15 phút), không cần Redis. Khóa tạm thời sau số lần thử sai theo ngưỡng.
+
+### 5.3 Phân quyền PostgreSQL
+
+| Vai trò | Quyền | Mục đích |
+|---------|-------|----------|
+| `studa_app` | DML (INSERT/UPDATE/DELETE) trên `notes`, `subjects`, `chapters`, … | Ứng dụng runtime chỉ được thao tác dữ liệu. |
+| `studa_migrate` | DDL (CREATE/RENAME/ALTER TABLE) | Chỉ dùng trong script migration, không dùng bởi API runtime. |
+
+### 5.4 Upload hardening (đính kèm)
+
+- **Magic bytes:** kiểm tra ký hiệu đầu file (PNG/JPG/WEBP/PDF signatures), không tin tưởng extension.
+- **MIME allowlist:** chỉ cho phép `image/jpeg`, `image/png`, `image/webp`, `application/pdf`.
+- **Dung lượng:** ảnh ≤ 10 MB/file; PDF ≤ 25 MB/file.
+- **Cấm SVG:** chặn hoàn toàn để tránh XSS qua file vector.
+- **Tên file:** sinh **UUID** (v4/v7) làm `storage_key`, lưu tại `/data/uploads/<uuid>` ngoài webroot.
+- **Header bảo mật:** `X-Content-Type-Options: nosniff` trên mọi phản hồi.
+- **Validation:** Zod schema kiểm tra từng trường request body; không nối chuỗi SQL (dùng prepared statements / Drizzle parameterized queries).
+
+### 5.5 CORS chặt
+
+Chỉ cho phép origin:
+
+- Web: `http://localhost:3000` (dev) và `https://studa.<domain>` (prod).
+- Android Capacitor: `capacitor://localhost` và `http://localhost:5173` (dev).
+
+Tất cả origin khác bị từ chối.
+
+---
+
+## 6. Hạ triển khai Self-Host VPS + Docker & CI/CD
+
+### 6.1 Mạng & Dịch vụ chung
+
+- **Mạng Docker:** `web_net` kết nối các container web, mobile, VPS host.
+- **PostgreSQL:** `infra-postgres` (image `postgres:16-alpine`), database `studa_db`, chạy nội bộ.
+- **Reverse Proxy:** `infra-caddy` reverse_proxy tới `studa-web:3300` qua HTTPS (`studa.<domain>`).
+- **Volume:** `apps_studa_uploads` mount `/data/uploads` ngoài webroot.
+- **Container backend:** duy nhất `studa-web` (Hono API + Static SPA), `mem_limit 192m`, cổng nội bộ `3300`.
+- **Không đặt `container_name`** để hỗ trợ zero-downtime `docker compose up --remove-orphans` rollout.
+
+### 6.2 Graceful shutdown
+
+- Lắng nghe `SIGINT` / `SIGTERM` → gọi hàm `shutdown()` → đóng kết nối PostgreSQL, flush hàng đợi sync, thoát tiến trình.
+
+### 6.3 Healthcheck
+
+- Endpoint công khai `GET /api/v1/health` trả về `{ status: "ok" }`.
+- Docker healthcheck kiểm tra endpoint này mỗi 30 giây.
+
+### 6.4 Script backup hàng ngày trên VPS
+
+Thêm vào script backup hiện có:
+
+```bash
+#!/bin/sh
+# daily-backup-studa.sh
+pg_dump -h <postgres_host> -U studa_migrate -Fc -f /var/backups/studa/studa_db_$(date +%F).sql
+docker cp -v apps_studa_uploads:/data/uploads /var/backups/studa/uploads_$(date +%F).tar
+```
+
+### 6.5 CI/CD GitHub Actions (`.github/workflows/ci.yml`)
+
+```yaml
+name: CI/CD Studa
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run typecheck
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+
+  build:
+    needs: [typecheck, lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm run build
+
+  push:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push image
+        run: |
+          docker build -t ghcr.io/<owner>/studa:latest .
+          echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u <owner> --password-stdin
+          docker push ghcr.io/<owner>/studa:latest
+
+  deploy:
+    needs: push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to VPS via SSH
+        run: |
+          ssh <user>@<vps-host> "
+            cd /opt/studa &&
+            docker compose pull studa-web &&
+            docker compose up -d --remove-orphans studa-web
+          "
+```
+
+---
+
+## 7. Cấu trúc thư mục Monorepo
+
+```
+T:\Projects\app\studa/
+├── client/                   # React 19 + TypeScript + Vite 6 + Tailwind CSS 4 + TipTap + TanStack Query
+├── server/                   # Hono API + Static SPA (Node.js 22) + Drizzle ORM + Zod + PostgreSQL 16
+├── shared/                   # Drizzle schema, Zod validators, kiểu TypeScript dùng chung
+├── android/                  # Capacitor 7 sources (Android APK)
+├── docs/                     # PRD, ADR, thiết kế UX, tài liệu triển khai
+│   ├── 01-product-prd.md
+│   └── 02-system-architecture.md
+├── .github/workflows/        # CI/CD (typecheck → lint → test → build → push ghcr.io/<owner>/studa → deploy)
+├── Dockerfile                # Build container web (Hono + Static SPA)
+├── docker-compose.dev.yml    # Stack phát triển (db, proxy, volumes)
+├── .env.example              # Mẫu biến môi trường (DATABASE_URL, AUTH_SECRET, UPLOAD_DIR, <domain>, <vps-host>)
+└── package.json              # npm workspaces (client/, server/, shared/, docs/)
+```
+
+---

@@ -124,6 +124,177 @@ export async function updateSemester(id: string, patch: UpdateSemesterInput): Pr
   });
 }
 
+export async function createSemesterAtPosition(
+  input: CreateSemesterInput,
+  insertAfterSemesterId?: string | null,
+): Promise<Semester> {
+  const updatedAt = nowIso();
+  const id = newId();
+
+  return studaDb.transaction("rw", studaDb.semesters, studaDb.syncOutbox, async () => {
+    let createdAt = updatedAt;
+
+    if (insertAfterSemesterId) {
+      const allActive = (
+        await studaDb.semesters.filter((s) => !s.deletedAt).toArray()
+      ).sort((a, b) => {
+        const byCreated = a.createdAt.localeCompare(b.createdAt);
+        if (byCreated !== 0) return byCreated;
+        return a.name.localeCompare(b.name, "vi");
+      });
+      const idx = allActive.findIndex((s) => s.id === insertAfterSemesterId);
+      const anchor = idx !== -1 ? allActive[idx] : undefined;
+      if (anchor) {
+        const afterMs = Date.parse(anchor.createdAt);
+        const nextRow = allActive[idx + 1];
+        if (nextRow) {
+          const nextMs = Date.parse(nextRow.createdAt);
+          if (Number.isFinite(afterMs) && Number.isFinite(nextMs) && nextMs > afterMs + 2) {
+            createdAt = new Date(Math.floor((afterMs + nextMs) / 2)).toISOString();
+          } else if (Number.isFinite(afterMs)) {
+            createdAt = new Date(afterMs + 1000).toISOString();
+          }
+        } else if (Number.isFinite(afterMs)) {
+          createdAt = new Date(afterMs + 1000).toISOString();
+        }
+      }
+    }
+
+    const semester: Semester = {
+      id,
+      name: input.name.trim(),
+      startDate: input.startDate ?? null,
+      endDate: input.endDate ?? null,
+      isCurrent: input.isCurrent ?? false,
+      isArchived: false,
+      version: 1,
+      createdAt,
+      updatedAt,
+      deletedAt: null,
+    };
+
+    if (semester.isCurrent) {
+      const currentRows = await studaDb.semesters
+        .filter((s) => s.isCurrent && !s.deletedAt)
+        .toArray();
+      for (const row of currentRows) {
+        const updated: Semester = {
+          ...row,
+          isCurrent: false,
+          version: row.version + 1,
+          updatedAt,
+        };
+        await studaDb.semesters.put(updated);
+        await enqueue("semesters", row.id, "upsert", updated, row.version, updatedAt);
+      }
+    }
+
+    await studaDb.semesters.add(semester);
+    await enqueue("semesters", semester.id, "upsert", semester, 0, updatedAt);
+    return semester;
+  });
+}
+
+export async function moveSubjectToSemester(
+  subjectId: string,
+  targetSemesterId: string,
+  targetIndex?: number,
+): Promise<Subject> {
+  const ts = nowIso();
+  return studaDb.transaction(
+    "rw",
+    studaDb.semesters,
+    studaDb.subjects,
+    studaDb.syncOutbox,
+    async () => {
+      const existing = await studaDb.subjects.get(subjectId);
+      if (!existing || existing.deletedAt) {
+        throw new Error("Không tìm thấy môn học.");
+      }
+      const targetSem = await studaDb.semesters.get(targetSemesterId);
+      if (!targetSem || targetSem.deletedAt) {
+        throw new Error("Không tìm thấy học kỳ đích.");
+      }
+
+      const sourceSemesterId = existing.semesterId;
+      const targetSiblings = (
+        await studaDb.subjects
+          .where("semesterId")
+          .equals(targetSemesterId)
+          .filter((s) => !s.deletedAt && s.id !== subjectId)
+          .toArray()
+      ).sort((a, b) => a.sortOrder - b.sortOrder);
+
+      const insertAt =
+        targetIndex === undefined
+          ? targetSiblings.length
+          : Math.max(0, Math.min(targetIndex, targetSiblings.length));
+
+      const reorderedTarget: Subject[] = [
+        ...targetSiblings.slice(0, insertAt),
+        { ...existing, semesterId: targetSemesterId },
+        ...targetSiblings.slice(insertAt),
+      ];
+
+      let movedResult: Subject = existing;
+
+      for (let i = 0; i < reorderedTarget.length; i += 1) {
+        const row = reorderedTarget[i];
+        if (!row) continue;
+        const isMoved = row.id === subjectId;
+        const originalSemesterId = isMoved ? sourceSemesterId : row.semesterId;
+        const originalSortOrder = isMoved ? existing.sortOrder : row.sortOrder;
+        const changed =
+          originalSemesterId !== targetSemesterId || originalSortOrder !== i;
+
+        if (changed) {
+          const updated: Subject = {
+            ...row,
+            semesterId: targetSemesterId,
+            sortOrder: i,
+            version: row.version + 1,
+            updatedAt: ts,
+          };
+          await studaDb.subjects.put(updated);
+          await enqueue("subjects", row.id, "upsert", updated, row.version, ts);
+          if (isMoved) {
+            movedResult = updated;
+          }
+        } else if (isMoved) {
+          movedResult = row;
+        }
+      }
+
+      if (sourceSemesterId !== targetSemesterId) {
+        const sourceRemaining = (
+          await studaDb.subjects
+            .where("semesterId")
+            .equals(sourceSemesterId)
+            .filter((s) => !s.deletedAt)
+            .toArray()
+        ).sort((a, b) => a.sortOrder - b.sortOrder);
+
+        for (let i = 0; i < sourceRemaining.length; i += 1) {
+          const row = sourceRemaining[i];
+          if (!row) continue;
+          if (row.sortOrder !== i) {
+            const updated: Subject = {
+              ...row,
+              sortOrder: i,
+              version: row.version + 1,
+              updatedAt: ts,
+            };
+            await studaDb.subjects.put(updated);
+            await enqueue("subjects", row.id, "upsert", updated, row.version, ts);
+          }
+        }
+      }
+
+      return movedResult;
+    },
+  );
+}
+
 export async function createSubject(input: CreateSubjectInput): Promise<Subject> {
   const ts = nowIso();
   const id = newId();

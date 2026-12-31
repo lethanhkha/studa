@@ -1,5 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Chapter, Semester, Subject } from "@studa/shared";
+import { sortSemestersChronologically } from "../../lib/curriculum/curriculum-helpers";
 import { studaDb } from "../../lib/db/studa-db";
 import { listTrashItems, type TrashItem } from "../../lib/repositories/hierarchy-repo";
 
@@ -8,16 +9,38 @@ export interface SubjectWithChapters {
   chapters: Chapter[];
 }
 
+export interface AllSubjectsWithStats {
+  subjects: Subject[];
+  chapterCounts: Record<string, number>;
+  noteCounts: Record<string, number>;
+}
+
 export function useSemesters(includeArchived: boolean): Semester[] | undefined {
   return useLiveQuery(async () => {
     const rows = await studaDb.semesters
       .filter((s) => !s.deletedAt && (includeArchived || !s.isArchived))
       .toArray();
-    return rows.sort((a, b) => {
-      if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
-      return b.createdAt.localeCompare(a.createdAt);
-    });
+    return sortSemestersChronologically(rows);
   }, [includeArchived]);
+}
+
+export function useAllSubjectsWithStats(): AllSubjectsWithStats | undefined {
+  return useLiveQuery(async () => {
+    const [subjects, chapters, notes] = await Promise.all([
+      studaDb.subjects.filter((s) => !s.deletedAt).sortBy("sortOrder"),
+      studaDb.chapters.filter((c) => !c.deletedAt).toArray(),
+      studaDb.notes.filter((n) => !n.deletedAt).toArray(),
+    ]);
+    const chapterCounts: Record<string, number> = {};
+    for (const ch of chapters) {
+      chapterCounts[ch.subjectId] = (chapterCounts[ch.subjectId] ?? 0) + 1;
+    }
+    const noteCounts: Record<string, number> = {};
+    for (const n of notes) {
+      noteCounts[n.subjectId] = (noteCounts[n.subjectId] ?? 0) + 1;
+    }
+    return { subjects, chapterCounts, noteCounts };
+  }, []);
 }
 
 export function useSubjectTree(

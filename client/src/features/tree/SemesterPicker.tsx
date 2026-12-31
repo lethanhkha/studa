@@ -41,6 +41,7 @@ export function SemesterPicker({
           ) : null}
           {semesters.map((s) => (
             <option key={s.id} value={s.id}>
+              {s.isCurrent ? "⭐ " : ""}
               {s.name}
               {s.isArchived ? " (Lưu trữ)" : ""}
             </option>
