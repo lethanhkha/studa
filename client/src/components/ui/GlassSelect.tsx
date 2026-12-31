@@ -157,7 +157,7 @@ export function GlassSelect({
               ref={listRef}
               role="listbox"
               aria-label={ariaLabel}
-              className="fixed z-[90] max-h-[260px] overflow-y-auto rounded-[12px] p-1.5 glass-sheet motion-dropdown-open"
+              className="fixed z-[90] max-h-[260px] overflow-y-auto rounded-[12px] p-1.5 glass-popover motion-dropdown-open"
               style={{
                 top: pos.top,
                 left: pos.left,

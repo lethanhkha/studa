@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { GlassTooltip } from "../../components/ui/GlassTooltip";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
 import type { SubjectWithChapters } from "./useHierarchy";
@@ -210,36 +211,39 @@ export function SubjectTree({
               </button>
 
               <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onCreateChapter(subject.id)}
-                  className="p-1 rounded cursor-pointer"
-                  style={{ color: "var(--text-muted)" }}
-                  title="Thêm chương"
-                  aria-label="Thêm chương"
-                >
-                  <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onEditSubject(subject)}
-                  className="p-1 rounded cursor-pointer"
-                  style={{ color: "var(--text-muted)" }}
-                  title="Sửa môn học"
-                  aria-label="Sửa môn học"
-                >
-                  <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteSubject(subject)}
-                  className="p-1 rounded cursor-pointer"
-                  style={{ color: "var(--status-danger)" }}
-                  title="Chuyển vào Thùng rác"
-                  aria-label="Xóa môn học"
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </button>
+                <GlassTooltip label="Thêm chương">
+                  <button
+                    type="button"
+                    onClick={() => onCreateChapter(subject.id)}
+                    className="p-1 rounded cursor-pointer"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-label="Thêm chương"
+                  >
+                    <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </GlassTooltip>
+                <GlassTooltip label="Sửa môn học">
+                  <button
+                    type="button"
+                    onClick={() => onEditSubject(subject)}
+                    className="p-1 rounded cursor-pointer"
+                    style={{ color: "var(--text-muted)" }}
+                    aria-label="Sửa môn học"
+                  >
+                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </GlassTooltip>
+                <GlassTooltip label="Chuyển vào Thùng rác">
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSubject(subject)}
+                    className="p-1 rounded cursor-pointer"
+                    style={{ color: "var(--status-danger)" }}
+                    aria-label="Xóa môn học"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </button>
+                </GlassTooltip>
               </div>
             </div>
 
@@ -251,6 +255,7 @@ export function SubjectTree({
                     return (
                       <div
                         key={chapter.id}
+                        data-chapter-id={chapter.id}
                         className="group/ch flex items-center gap-1 h-8 px-2 rounded-[6px] transition-colors duration-150"
                         style={{
                           backgroundColor: isActive
@@ -270,24 +275,28 @@ export function SubjectTree({
                           {chapter.title}
                         </button>
                         <div className="hidden group-hover/ch:flex items-center gap-0.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => onEditChapter(chapter)}
-                            className="p-0.5 cursor-pointer"
-                            style={{ color: "var(--text-muted)" }}
-                            aria-label="Sửa chương"
-                          >
-                            <Pencil className="w-3 h-3" strokeWidth={1.5} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteChapter(chapter)}
-                            className="p-0.5 cursor-pointer"
-                            style={{ color: "var(--status-danger)" }}
-                            aria-label="Xóa chương"
-                          >
-                            <Trash2 className="w-3 h-3" strokeWidth={1.5} />
-                          </button>
+                          <GlassTooltip label="Sửa chương">
+                            <button
+                              type="button"
+                              onClick={() => onEditChapter(chapter)}
+                              className="p-0.5 cursor-pointer"
+                              style={{ color: "var(--text-muted)" }}
+                              aria-label="Sửa chương"
+                            >
+                              <Pencil className="w-3 h-3" strokeWidth={1.5} />
+                            </button>
+                          </GlassTooltip>
+                          <GlassTooltip label="Chuyển vào Thùng rác">
+                            <button
+                              type="button"
+                              onClick={() => onDeleteChapter(chapter)}
+                              className="p-0.5 cursor-pointer"
+                              style={{ color: "var(--status-danger)" }}
+                              aria-label="Xóa chương"
+                            >
+                              <Trash2 className="w-3 h-3" strokeWidth={1.5} />
+                            </button>
+                          </GlassTooltip>
                         </div>
                       </div>
                     );

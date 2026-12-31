@@ -16,7 +16,7 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ReLoginModal } from "../../features/auth/ReLoginModal";
 import { CurriculumManagerView } from "../../features/curriculum/CurriculumManagerView";
 import { StudyHomeView } from "../../features/home/StudyHomeView";
@@ -78,7 +78,7 @@ type DesktopView = "home" | "curriculum" | "workspace" | "trash" | "deadlines" |
 export interface AppShellProps {
   userEmail: string;
   theme: "light" | "dark";
-  onToggleTheme: () => void;
+  onToggleTheme: (event?: MouseEvent) => void;
   focusMode: boolean;
   onToggleFocusMode: () => void;
   onLogout: () => Promise<void>;
@@ -280,12 +280,16 @@ export function AppShell({
   }
 
   async function requestDeleteSubject(subject: Subject) {
+    const originRect =
+      document
+        .querySelector<HTMLElement>(`[data-subject-id="${subject.id}"]`)
+        ?.getBoundingClientRect() ?? null;
     const counts = await getSubjectImpactCounts(subject.id);
     setDeleteDialog({
       title: `Chuyển "${subject.name}" vào Thùng rác?`,
       message: `Môn học này cùng ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
-        triggerFlyToTrash(null);
+        triggerFlyToTrash(originRect);
         await softDeleteSubjectCascade(subject.id);
         if (selectedSubjectId === subject.id) {
           setSelectedSubjectId(null);
@@ -297,12 +301,16 @@ export function AppShell({
   }
 
   async function requestDeleteChapter(chapter: Chapter) {
+    const originRect =
+      document
+        .querySelector<HTMLElement>(`[data-chapter-id="${chapter.id}"]`)
+        ?.getBoundingClientRect() ?? null;
     const counts = await getChapterImpactCounts(chapter.id);
     setDeleteDialog({
       title: `Chuyển "${chapter.title}" vào Thùng rác?`,
       message: `Chương này cùng ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
-        triggerFlyToTrash(null);
+        triggerFlyToTrash(originRect);
         await softDeleteChapterCascade(chapter.id);
         if (selectedChapterId === chapter.id) {
           setSelectedChapterId(null);

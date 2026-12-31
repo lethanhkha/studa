@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/react";
 import { FileUp, ImagePlus, LoaderCircle } from "lucide-react";
 import { useState } from "react";
+import { GlassTooltip } from "../../components/ui/GlassTooltip";
 import { pickPdfDocument, pickWhiteboardPhoto } from "../../lib/capacitor/camera-bridge";
 import {
   AttachmentValidationError,
@@ -70,42 +71,44 @@ export function AttachmentToolbarButton({
 
   return (
     <div className="flex items-center gap-0.5 shrink-0">
-      <button
-        type="button"
-        onClick={() => {
-          void handleAttach("image");
-        }}
-        disabled={!editor || busyKind !== null}
-        className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium cursor-pointer disabled:opacity-50"
-        style={{ color: "var(--text-secondary)" }}
-        title="Chèn ảnh chụp bảng (JPG, PNG, WEBP ≤ 10 MB)"
-        aria-label="Chèn ảnh chụp bảng"
-      >
-        {busyKind === "image" ? (
-          <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
-        ) : (
-          <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.5} />
-        )}
-        <span className="hidden sm:inline">Ảnh</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          void handleAttach("pdf");
-        }}
-        disabled={!editor || busyKind !== null}
-        className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium cursor-pointer disabled:opacity-50"
-        style={{ color: "var(--text-secondary)" }}
-        title="Đính kèm tài liệu PDF (≤ 25 MB)"
-        aria-label="Đính kèm PDF"
-      >
-        {busyKind === "pdf" ? (
-          <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
-        ) : (
-          <FileUp className="w-3.5 h-3.5" strokeWidth={1.5} />
-        )}
-        <span className="hidden sm:inline">PDF</span>
-      </button>
+      <GlassTooltip label="Chèn ảnh chụp bảng (JPG, PNG, WEBP ≤ 10 MB)">
+        <button
+          type="button"
+          onClick={() => {
+            void handleAttach("image");
+          }}
+          disabled={!editor || busyKind !== null}
+          className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium cursor-pointer disabled:opacity-50"
+          style={{ color: "var(--text-secondary)" }}
+          aria-label="Chèn ảnh chụp bảng"
+        >
+          {busyKind === "image" ? (
+            <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+          ) : (
+            <ImagePlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+          )}
+          <span className="hidden sm:inline">Ảnh</span>
+        </button>
+      </GlassTooltip>
+      <GlassTooltip label="Đính kèm tài liệu PDF (≤ 25 MB)">
+        <button
+          type="button"
+          onClick={() => {
+            void handleAttach("pdf");
+          }}
+          disabled={!editor || busyKind !== null}
+          className="h-7 px-2 rounded-[6px] flex items-center gap-1 text-[12px] font-medium cursor-pointer disabled:opacity-50"
+          style={{ color: "var(--text-secondary)" }}
+          aria-label="Đính kèm PDF"
+        >
+          {busyKind === "pdf" ? (
+            <LoaderCircle className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+          ) : (
+            <FileUp className="w-3.5 h-3.5" strokeWidth={1.5} />
+          )}
+          <span className="hidden sm:inline">PDF</span>
+        </button>
+      </GlassTooltip>
     </div>
   );
 }

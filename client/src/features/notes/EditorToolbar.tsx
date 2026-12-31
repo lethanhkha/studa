@@ -13,6 +13,7 @@ import {
   SquareSigma,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { GlassTooltip } from "../../components/ui/GlassTooltip";
 
 export type MathMode = "inline" | "block";
 
@@ -60,22 +61,23 @@ function ToolbarButton({
   children,
 }: ToolbarButtonProps) {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      disabled={disabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      className="w-7 h-7 shrink-0 flex items-center justify-center rounded-[6px] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-      style={{
-        backgroundColor: active ? "var(--accent-soft)" : "transparent",
-        color: active ? "var(--accent-primary)" : "var(--text-secondary)",
-      }}
-    >
-      {children}
-    </button>
+    <GlassTooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        disabled={disabled}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={onClick}
+        className="w-7 h-7 shrink-0 flex items-center justify-center rounded-[6px] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        style={{
+          backgroundColor: active ? "var(--accent-soft)" : "transparent",
+          color: active ? "var(--accent-primary)" : "var(--text-secondary)",
+        }}
+      >
+        {children}
+      </button>
+    </GlassTooltip>
   );
 }
 

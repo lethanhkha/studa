@@ -1,5 +1,5 @@
 import { BookOpen, Moon, Sun } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, type MouseEvent, useMemo, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
@@ -10,7 +10,7 @@ export interface LoginScreenProps {
   isSubmitting: boolean;
   error: string | null;
   theme?: "light" | "dark";
-  onToggleTheme?: () => void;
+  onToggleTheme?: (event?: MouseEvent) => void;
   focusMode?: boolean;
 }
 

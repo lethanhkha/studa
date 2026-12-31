@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { Skeleton } from "./components/ui/Skeleton";
 import { LoginScreen } from "./features/auth/LoginScreen";
@@ -23,6 +24,53 @@ function StudaRoot() {
     document.documentElement.dataset.theme = theme;
     window.localStorage.setItem("studa-theme", theme);
   }, [theme]);
+
+  function handleToggleTheme(event?: MouseEvent) {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    const prefersReduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+    if (focusMode || prefersReduced || typeof document.startViewTransition !== "function") {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const x =
+      event && typeof event.clientX === "number" && event.clientX > 0
+        ? event.clientX
+        : window.innerWidth * 0.14;
+    const y =
+      event && typeof event.clientY === "number" && event.clientY > 0
+        ? event.clientY
+        : 32;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    const transition = document.startViewTransition(() => {
+      flushSync(() => {
+        document.documentElement.dataset.theme = nextTheme;
+        setTheme(nextTheme);
+      });
+    });
+
+    void transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 580,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)",
+        },
+      );
+    });
+  }
 
   if (isLoading) {
     return (
@@ -48,7 +96,7 @@ function StudaRoot() {
         isSubmitting={isLoggingIn}
         error={loginError}
         theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+        onToggleTheme={handleToggleTheme}
         focusMode={focusMode}
       />
     );
@@ -58,7 +106,7 @@ function StudaRoot() {
     <AppShell
       userEmail={user.email}
       theme={theme}
-      onToggleTheme={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
+      onToggleTheme={handleToggleTheme}
       focusMode={focusMode}
       onToggleFocusMode={toggleFocusMode}
       onLogout={async () => {

@@ -48,6 +48,7 @@
   --glass-sidebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(240, 249, 255, 0.34) 100%);
   --glass-panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.44) 0%, rgba(240, 249, 255, 0.32) 100%);
   --glass-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(248, 252, 255, 0.6) 100%);
+  --glass-popover-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 250, 255, 0.9) 100%);
   --glass-card-bg: rgba(255, 255, 255, 0.48);
   --glass-card-active-bg: rgba(219, 234, 254, 0.76);
   --glass-control-bg: rgba(255, 255, 255, 0.56);
@@ -113,6 +114,7 @@
   --glass-sidebar-bg: linear-gradient(180deg, rgba(44, 58, 108, 0.28) 0%, rgba(26, 36, 72, 0.22) 100%);
   --glass-panel-bg: linear-gradient(160deg, rgba(40, 54, 102, 0.26) 0%, rgba(22, 31, 64, 0.2) 100%);
   --glass-sheet-bg: linear-gradient(165deg, rgba(34, 46, 86, 0.46) 0%, rgba(20, 28, 56, 0.4) 100%);
+  --glass-popover-bg: linear-gradient(165deg, rgba(18, 24, 48, 0.92) 0%, rgba(13, 18, 38, 0.9) 100%);
   --glass-card-bg: rgba(42, 56, 104, 0.28);
   --glass-card-active-bg: rgba(38, 72, 126, 0.54);
   --glass-control-bg: rgba(255, 255, 255, 0.08);

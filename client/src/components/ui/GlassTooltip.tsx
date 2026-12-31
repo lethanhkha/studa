@@ -73,7 +73,7 @@ export function GlassTooltip({
         ? createPortal(
             <div
               role="tooltip"
-              className="fixed z-[95] pointer-events-none px-2.5 py-1 rounded-[8px] text-[11px] font-semibold whitespace-nowrap glass-sheet motion-dropdown-open"
+              className="fixed z-[95] pointer-events-none px-2.5 py-1 rounded-[8px] text-[11px] font-semibold whitespace-nowrap glass-popover motion-dropdown-open"
               style={{
                 top: coords.top,
                 left: coords.left,
