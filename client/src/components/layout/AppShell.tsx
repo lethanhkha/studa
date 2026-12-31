@@ -546,9 +546,13 @@ export function AppShell({
 
       {/* Mobile Top Bar */}
       <header
-        className="relative z-10 flex md:hidden items-center justify-between gap-2 px-3 h-14 shrink-0 glass-sidebar"
+        className="relative z-10 flex md:hidden items-center justify-between gap-2 min-h-14 shrink-0 glass-sidebar"
         style={{
           borderBottom: "1px solid var(--glass-border-subtle)",
+          minHeight: "calc(3.5rem + env(safe-area-inset-top, 0px))",
+          paddingTop: "env(safe-area-inset-top, 0px)",
+          paddingLeft: "max(0.75rem, env(safe-area-inset-left, 0px))",
+          paddingRight: "max(0.75rem, env(safe-area-inset-right, 0px))",
         }}
       >
         <div className="flex items-center gap-1.5 shrink-0">
@@ -1215,9 +1219,13 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation */}
       <nav
-        className="relative z-10 flex md:hidden items-center justify-around h-16 shrink-0 glass-sidebar"
+        className="relative z-10 flex md:hidden items-center justify-around min-h-16 shrink-0 glass-sidebar"
         style={{
           borderTop: "1px solid var(--glass-border-subtle)",
+          minHeight: "calc(4rem + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          paddingLeft: "env(safe-area-inset-left, 0px)",
+          paddingRight: "env(safe-area-inset-right, 0px)",
         }}
         aria-label="Điều hướng chính"
       >

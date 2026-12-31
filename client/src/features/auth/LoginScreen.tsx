@@ -55,6 +55,8 @@ export function LoginScreen({
           onClick={onToggleTheme}
           className="fixed top-4 right-4 z-20 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
           style={{
+            top: "calc(1rem + env(safe-area-inset-top, 0px))",
+            right: "calc(1rem + env(safe-area-inset-right, 0px))",
             backgroundColor: "var(--bg-surface)",
             color: "var(--text-primary)",
             border: "1px solid var(--border-subtle)",
