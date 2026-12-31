@@ -1,5 +1,6 @@
 import { MAX_IMAGE_BYTES, MAX_PDF_BYTES, type Attachment } from "@studa/shared";
 import { studaDb, type SyncOutboxItem } from "../db/studa-db";
+import { getStoredAccessToken, resolveApiUrl } from "../api/client";
 
 export class AttachmentValidationError extends Error {
   public readonly status: 400 | 413 | 415;
@@ -227,9 +228,11 @@ export async function saveAttachmentOfflineFirst(
       formData.append("id", id);
       formData.append("noteId", noteId);
       formData.append("file", file);
-      const response = await fetch("/api/v1/attachments", {
+      const token = getStoredAccessToken();
+      const response = await fetch(resolveApiUrl("/api/v1/attachments"), {
         method: "POST",
         credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
       });
       if (response.ok) {
@@ -257,8 +260,10 @@ export async function getAttachmentBlob(
 
   if (typeof navigator !== "undefined" && navigator.onLine && typeof fetch === "function") {
     try {
-      const response = await fetch(`/api/v1/attachments/${attachmentId}/file`, {
+      const token = getStoredAccessToken();
+      const response = await fetch(resolveApiUrl(`/api/v1/attachments/${attachmentId}/file`), {
         credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       if (response.ok) {
         const blob = await response.blob();

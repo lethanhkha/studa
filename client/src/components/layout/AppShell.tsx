@@ -77,6 +77,13 @@ import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
 import { GlassTooltip } from "../ui/GlassTooltip";
 import { SyncPill } from "../ui/SyncPill";
+import { UpdateBannerModal } from "../ui/UpdateBannerModal";
+import { isNativeAndroid } from "../../lib/api/client";
+import {
+  checkForAppUpdate,
+  openApkDownload,
+  type UpdateCheckResult,
+} from "../../lib/capacitor/app-updater";
 
 type MobileTab =
   | "subjects"
@@ -119,6 +126,9 @@ export function AppShell({
   const [remoteSyncStatus, setRemoteSyncStatus] = useState<SyncStatus>("synced");
   const pendingSemesterIdRef = useRef<string | null>(null);
   const syncInFlightRef = useRef(false);
+  const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+  const lastUpdateCheckRef = useRef<number>(0);
 
   const [semesterModalOpen, setSemesterModalOpen] = useState(false);
   const [editingSemester, setEditingSemester] = useState<Semester | null>(null);
@@ -260,6 +270,36 @@ export function AppShell({
     };
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeAndroid()) return;
+
+    let cancelled = false;
+
+    const runUpdateCheck = async () => {
+      lastUpdateCheckRef.current = Date.now();
+      const res = await checkForAppUpdate();
+      if (cancelled) return;
+      if (res?.hasUpdate) {
+        setAvailableUpdate(res);
+        setUpdateDismissed(false);
+      }
+    };
+
+    void runUpdateCheck();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastUpdateCheckRef.current < 30 * 60 * 1000) return;
+      void runUpdateCheck();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, []);
 
   // Auto-sync background debounce when local outbox has pending changes
@@ -1311,6 +1351,17 @@ export function AppShell({
         onClose={() => setReLoginOpen(false)}
         onSuccess={async () => {
           await triggerSync();
+        }}
+      />
+
+      <UpdateBannerModal
+        open={Boolean(availableUpdate && !updateDismissed)}
+        update={availableUpdate}
+        onDismiss={() => setUpdateDismissed(true)}
+        onDownload={() => {
+          if (availableUpdate) {
+            void openApkDownload(availableUpdate.downloadUrl);
+          }
         }}
       />
 

@@ -1,8 +1,13 @@
 import { useState } from "react";
+import type { LoginResponse } from "@studa/shared";
 import { Button } from "../../components/ui/Button";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
-import { apiFetch } from "../../lib/api/client";
+import {
+  apiFetch,
+  getClientPlatform,
+  setStoredAccessToken,
+} from "../../lib/api/client";
 
 export interface ReLoginModalProps {
   open: boolean;
@@ -27,10 +32,13 @@ export function ReLoginModal({
     setSubmitting(true);
     setError(null);
     try {
-      await apiFetch("/api/v1/auth/login", {
+      const res = await apiFetch<LoginResponse>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password, platform: "web" }),
+        body: JSON.stringify({ email, password, platform: getClientPlatform() }),
       });
+      if (res.accessToken) {
+        setStoredAccessToken(res.accessToken);
+      }
       setPassword("");
       await onSuccess();
       onClose();

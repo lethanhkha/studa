@@ -2,6 +2,7 @@ import type { SyncStatus } from "@studa/shared";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   Database,
+  Download,
   EyeOff,
   LogOut,
   Moon,
@@ -11,9 +12,18 @@ import {
   Sun,
   User,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { SyncPill } from "../../components/ui/SyncPill";
 import { studaDb } from "../../lib/db/studa-db";
+import {
+  CURRENT_APP_VERSION,
+  CURRENT_COMMIT_SHA,
+  CURRENT_VERSION_CODE,
+  checkForAppUpdate,
+  openApkDownload,
+  type UpdateCheckResult,
+} from "../../lib/capacitor/app-updater";
 import { SkywardPageShell } from "../skyward/SkywardPageShell";
 
 export interface SettingsViewProps {
@@ -40,6 +50,27 @@ export function SettingsView({
   onLogout,
 }: SettingsViewProps) {
   const surfaceBg = "var(--glass-panel-bg)";
+  const [updateState, setUpdateState] = useState<
+    "idle" | "checking" | "up_to_date" | "available" | "error"
+  >("idle");
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+
+  async function handleCheckUpdate() {
+    setUpdateState("checking");
+    try {
+      const res = await checkForAppUpdate();
+      if (!res) {
+        setUpdateInfo(null);
+        setUpdateState("error");
+        return;
+      }
+      setUpdateInfo(res);
+      setUpdateState(res.hasUpdate ? "available" : "up_to_date");
+    } catch {
+      setUpdateInfo(null);
+      setUpdateState("error");
+    }
+  }
 
   const stats = useLiveQuery(async () => {
     const [semesters, subjects, chapters, notes, attachments, reminders] =
@@ -219,6 +250,65 @@ export function SettingsView({
             {focusMode ? "Bật lại 3D" : "Tắt 3D (Tập trung)"}
           </Button>
         </div>
+      </section>
+
+      {/* App Version & Update */}
+      <section
+        className="rounded-[14px] p-5 flex flex-col gap-3"
+        style={{
+          background: surfaceBg,
+          backdropFilter: "var(--glass-filter)",
+          WebkitBackdropFilter: "var(--glass-filter)",
+          border: "1px solid var(--glass-border)",
+          boxShadow: "var(--shadow-card)",
+        }}
+      >
+        <h2
+          className="text-[15px] font-bold flex items-center gap-2"
+          style={{ color: "var(--text-primary)" }}
+        >
+          <Download className="w-4 h-4" style={{ color: "var(--accent-primary)" }} strokeWidth={1.7} />
+          Ứng dụng &amp; Cập nhật
+        </h2>
+
+        <div className="text-[13px] font-mono-num" style={{ color: "var(--text-secondary)" }}>
+          v{CURRENT_APP_VERSION} · build #{CURRENT_VERSION_CODE} ({CURRENT_COMMIT_SHA})
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => void handleCheckUpdate()}
+            disabled={updateState === "checking"}
+          >
+            <RefreshCw className="w-4 h-4" strokeWidth={1.7} />
+            {updateState === "checking" ? "Đang kiểm tra..." : "Kiểm tra cập nhật"}
+          </Button>
+
+          {updateState === "available" && updateInfo?.downloadUrl ? (
+            <Button
+              variant="primary"
+              onClick={() => void openApkDownload(updateInfo.downloadUrl)}
+            >
+              <Download className="w-4 h-4" strokeWidth={1.7} />
+              Tải APK v{updateInfo.latestVersion}
+            </Button>
+          ) : null}
+        </div>
+
+        {updateState === "up_to_date" ? (
+          <p className="text-[12px]" style={{ color: "var(--status-success)" }}>
+            Bạn đang dùng phiên bản mới nhất.
+          </p>
+        ) : updateState === "available" && updateInfo ? (
+          <p className="text-[12px]" style={{ color: "var(--accent-primary)" }}>
+            Đã có bản cập nhật v{updateInfo.latestVersion} (build #{updateInfo.latestVersionCode}).
+          </p>
+        ) : updateState === "error" ? (
+          <p className="text-[12px]" style={{ color: "var(--status-danger)" }}>
+            Không thể kiểm tra cập nhật. Vui lòng kiểm tra kết nối mạng và thử lại.
+          </p>
+        ) : null}
       </section>
 
       {/* Local Offline Stats */}

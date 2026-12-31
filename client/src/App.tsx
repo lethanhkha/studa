@@ -5,6 +5,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { Skeleton } from "./components/ui/Skeleton";
 import { LoginScreen } from "./features/auth/LoginScreen";
 import { useAuth } from "./features/auth/useAuth";
+import { getClientPlatform } from "./lib/api/client";
 import { useFocusMode } from "./lib/theme/skyward-helpers";
 
 const queryClient = new QueryClient();
@@ -91,7 +92,7 @@ function StudaRoot() {
     return (
       <LoginScreen
         onLogin={async (email, password) => {
-          await login({ email, password, platform: "web" });
+          await login({ email, password, platform: getClientPlatform() });
         }}
         isSubmitting={isLoggingIn}
         error={loginError}

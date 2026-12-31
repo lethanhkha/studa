@@ -1,0 +1,123 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package
+        run: npm run build -w @studa/shared
+
+      - name: Compute version metadata
+        run: |
+          {
+            echo "VERSION_CODE=${{ github.run_number }}"
+            echo "VERSION_NAME=1.0.${{ github.run_number }}"
+            echo "COMMIT_SHA=$(git rev-parse --short HEAD)"
+            echo "COMMIT_MSG<<COMMIT_MSG_EOF"
+            git log -1 --pretty=%s
+            echo "COMMIT_MSG_EOF"
+          } >> "$GITHUB_ENV"
+
+      - name: Detect signing keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "has_keystore=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_keystore=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build client
+        env:
+          VITE_API_BASE_URL: ${{ vars.STUDA_API_URL || 'https://studa.lethanhkha.id.vn' }}
+        run: |
+          VITE_APP_VERSION="$VERSION_NAME" \
+          VITE_APP_VERSION_CODE="$VERSION_CODE" \
+          VITE_APP_COMMIT_SHA="$COMMIT_SHA" \
+          npm run build -w @studa/client
+
+      - name: Sync Capacitor Android
+        working-directory: client
+        run: npx cap sync android
+
+      - name: Build signed release APK
+        if: steps.keystore.outputs.has_keystore == 'true'
+        working-directory: client/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+          export ANDROID_KEYSTORE_PATH="$PWD/release.keystore"
+          export APP_VERSION_CODE="$VERSION_CODE"
+          export APP_VERSION_NAME="$VERSION_NAME"
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "../../studa-v${VERSION_NAME}.apk"
+          echo "APK_FILENAME=studa-v${VERSION_NAME}.apk" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        if: steps.keystore.outputs.has_keystore != 'true'
+        working-directory: client/android
+        run: |
+          echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set; building an unsigned debug APK instead of a signed release APK."
+          export APP_VERSION_CODE="$VERSION_CODE"
+          export APP_VERSION_NAME="$VERSION_NAME"
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "../../studa-v${VERSION_NAME}-debug.apk"
+          echo "APK_FILENAME=studa-v${VERSION_NAME}-debug.apk" >> "$GITHUB_ENV"
+
+      - name: Generate version.json
+        run: |
+          node -e '
+          const fs = require("fs");
+          const manifest = {
+            versionName: process.env.VERSION_NAME,
+            versionCode: Number(process.env.VERSION_CODE),
+            commitSha: process.env.COMMIT_SHA,
+            releaseNotes: process.env.COMMIT_MSG || "",
+            apkUrl: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${process.env.VERSION_NAME}/${process.env.APK_FILENAME}`,
+            publishedAt: new Date().toISOString(),
+          };
+          fs.writeFileSync("version.json", JSON.stringify(manifest, null, 2));
+          '
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${VERSION_NAME}" "$APK_FILENAME" version.json \
+            --title "Studa Android v${VERSION_NAME}" \
+            --notes "$COMMIT_MSG" \
+            --latest

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AuthUser, LoginRequest, LoginResponse } from "@studa/shared";
-import { ApiClientError, apiFetch } from "../../lib/api/client";
+import { ApiClientError, apiFetch, setStoredAccessToken } from "../../lib/api/client";
 
 export function useAuth() {
   const queryClient = useQueryClient();
@@ -29,6 +29,9 @@ export function useAuth() {
         body: JSON.stringify(input),
       }),
     onSuccess: (data) => {
+      if (data.accessToken) {
+        setStoredAccessToken(data.accessToken);
+      }
       queryClient.setQueryData(["auth", "me"], data.user);
     },
   });
@@ -39,6 +42,7 @@ export function useAuth() {
         method: "POST",
       }),
     onSuccess: () => {
+      setStoredAccessToken(null);
       queryClient.setQueryData(["auth", "me"], null);
     },
   });

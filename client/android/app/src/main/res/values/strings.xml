@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Studa</string>
+    <string name="title_activity_main">Studa</string>
+    <string name="package_name">vn.studa.app</string>
+    <string name="custom_url_scheme">vn.studa.app</string>
+</resources>
