@@ -1,4 +1,4 @@
-import type { Chapter, Subject } from "@studa/shared";
+import { SUBJECT_COLORS, type Chapter, type Subject } from "@studa/shared";
 import { FileText, FolderOpen, Plus } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -36,11 +36,22 @@ export function NoteListPanel({
         style={{ borderBottom: "1px solid var(--border-subtle)" }}
       >
         <div className="min-w-0">
-          <div
-            className="text-[11px] font-semibold uppercase tracking-wider"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Ghi chú
+          <div className="flex items-center gap-1.5">
+            {subject ? (
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{
+                  backgroundColor:
+                    SUBJECT_COLORS[subject.colorToken] ?? SUBJECT_COLORS.cobalt,
+                }}
+              />
+            ) : null}
+            <div
+              className="text-[11px] font-semibold uppercase tracking-wider truncate"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {subject?.code ? subject.code : "Ghi chú"}
+            </div>
           </div>
           <h2
             className="text-[14px] font-semibold truncate mt-0.5"

@@ -334,8 +334,16 @@ function NoteEditorInner({
       </div>
 
       {/* Editor body */}
-      <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="studa-editor w-full max-w-[720px] mx-auto px-4 md:px-0 py-5 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto skyward-canvas">
+        <div
+          className="studa-editor relative w-full max-w-[780px] mx-auto my-3 md:my-6 rounded-[14px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            border: "1px solid var(--border-subtle)",
+            boxShadow: "var(--shadow-card)",
+          }}
+        >
+          {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
           {note.isConflictCopy ? (
             <ConflictBanner
               conflictSourceId={note.conflictSourceId}

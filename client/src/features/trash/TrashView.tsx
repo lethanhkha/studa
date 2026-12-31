@@ -1,3 +1,4 @@
+import { TRASH_RETENTION_DAYS } from "@studa/shared";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -7,84 +8,177 @@ import {
   restoreEntity,
   type TrashItem,
 } from "../../lib/repositories/hierarchy-repo";
+import { PaperTiltCard } from "../skyward/PaperTiltCard";
+import { SkywardPageShell } from "../skyward/SkywardPageShell";
 
-export function TrashView({ items }: { items: TrashItem[] | undefined }) {
-  if (items === undefined) {
-    return (
-      <div className="w-full max-w-2xl p-6 flex flex-col gap-3">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-14 w-full" />
-      </div>
-    );
-  }
+const ENTITY_LABELS: Record<TrashItem["entity"], string> = {
+  semesters: "Học kỳ",
+  subjects: "Môn học",
+  chapters: "Chương",
+  notes: "Ghi chú",
+};
+
+export interface TrashViewProps {
+  items: TrashItem[] | undefined;
+  theme?: "light" | "dark";
+  focusMode?: boolean;
+}
+
+export function TrashView({
+  items,
+  theme = "light",
+  focusMode = false,
+}: TrashViewProps) {
+  const surfaceBg =
+    theme === "dark" ? "rgba(26, 31, 54, 0.88)" : "rgba(255, 255, 255, 0.9)";
 
   return (
-    <div className="w-full max-w-2xl p-6">
-      <div className="mb-5">
-        <h1
-          className="text-[20px] font-bold tracking-tight"
-          style={{ color: "var(--text-primary)" }}
-        >
-          Thùng rác
-        </h1>
-        <p className="text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
-          Các mục đã xóa được giữ an toàn trong 30 ngày để bạn khôi phục khi cần.
-        </p>
-      </div>
+    <SkywardPageShell theme={theme} focusMode={focusMode} maxWidthClass="max-w-[880px]">
+      <section
+        className="rounded-[16px] p-5 md:p-6 flex flex-wrap items-center justify-between gap-3"
+        style={{
+          backgroundColor: surfaceBg,
+          border: "1px solid var(--border-subtle)",
+          boxShadow: "var(--shadow-popover)",
+        }}
+      >
+        <div>
+          <h1
+            className="text-[22px] font-bold tracking-[-0.02em] flex items-center gap-2"
+            style={{ color: "var(--text-primary)" }}
+          >
+            <Trash2
+              className="w-5 h-5"
+              style={{ color: "var(--status-danger)" }}
+              strokeWidth={1.75}
+            />
+            Thùng rác
+          </h1>
+          <p className="text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
+            Các mục đã xóa được giữ an toàn trong {TRASH_RETENTION_DAYS} ngày để bạn khôi phục khi cần.
+          </p>
+        </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          icon={Trash2}
-          title="Thùng rác đang trống"
-          description="Các mục đã xóa được giữ an toàn 30 ngày."
-        />
+        <span
+          className="px-3 py-1 rounded-full text-[12px] font-mono-num font-semibold"
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            color: "var(--text-secondary)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          {items ? `${items.length} mục` : "Đang tải..."}
+        </span>
+      </section>
+
+      {items === undefined ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      ) : items.length === 0 ? (
+        <div
+          className="rounded-[14px] p-6"
+          style={{
+            backgroundColor: surfaceBg,
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          <EmptyState
+            icon={Trash2}
+            title="Thùng rác đang trống"
+            description="Mọi học kỳ, môn học, chương và ghi chú đã xóa mềm sẽ được giữ an toàn tại đây 30 ngày."
+          />
+        </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          {items.map((item) => (
-            <div
-              key={`${item.entity}-${item.id}`}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-[8px]"
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              <div className="min-w-0">
+        <div className="flex flex-col gap-3 pb-4">
+          {items.map((item) => {
+            const pct = Math.min(
+              100,
+              Math.max(4, Math.round((item.daysRemaining / TRASH_RETENTION_DAYS) * 100)),
+            );
+            const barColor =
+              item.daysRemaining <= 5
+                ? "var(--status-danger)"
+                : item.daysRemaining <= 14
+                  ? "var(--status-warning)"
+                  : "var(--status-success)";
+
+            return (
+              <PaperTiltCard key={`${item.entity}-${item.id}`} maxTilt={2.5}>
                 <div
-                  className="text-[14px] font-semibold truncate"
-                  style={{ color: "var(--text-primary)" }}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-[12px]"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    border: "1px solid var(--border-subtle)",
+                    boxShadow: "var(--shadow-card)",
+                  }}
                 >
-                  {item.title}
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: "var(--accent-soft)",
+                          color: "var(--accent-primary)",
+                        }}
+                      >
+                        {ENTITY_LABELS[item.entity]}
+                      </span>
+                      <span
+                        className="text-[14px] font-semibold truncate"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {item.title}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <div
+                        className="flex items-center justify-between gap-2 text-[11px] font-mono-num"
+                        style={{ color: "var(--text-muted)" }}
+                      >
+                        <span className="truncate">{item.subtitle}</span>
+                        <span style={{ color: barColor }}>
+                          Còn {item.daysRemaining} / {TRASH_RETENTION_DAYS} ngày
+                        </span>
+                      </div>
+                      <div
+                        className="w-full h-1.5 rounded-full overflow-hidden"
+                        style={{ backgroundColor: "var(--bg-elevated)" }}
+                      >
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${pct}%`, backgroundColor: barColor }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => restoreEntity(item.entity, item.id)}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      Khôi phục
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => purgeEntityPermanently(item.entity, item.id)}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      Xóa vĩnh viễn
+                    </Button>
+                  </div>
                 </div>
-                <div
-                  className="text-[12px] font-mono-num mt-0.5"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  {item.subtitle} • Còn {item.daysRemaining} ngày
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => restoreEntity(item.entity, item.id)}
-                >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Khôi phục
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => purgeEntityPermanently(item.entity, item.id)}
-                >
-                  Xóa vĩnh viễn
-                </Button>
-              </div>
-            </div>
-          ))}
+              </PaperTiltCard>
+            );
+          })}
         </div>
       )}
-    </div>
+    </SkywardPageShell>
   );
 }

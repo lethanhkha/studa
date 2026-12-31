@@ -24,6 +24,8 @@ import { RemindersView } from "../../features/reminders/RemindersView";
 import { useUpcomingReminderCount } from "../../features/reminders/useReminders";
 import { CommandPaletteModal } from "../../features/search/CommandPaletteModal";
 import { SearchTabView } from "../../features/search/SearchTabView";
+import { SettingsView } from "../../features/settings/SettingsView";
+import { SubjectOverviewView } from "../../features/tree/SubjectOverviewView";
 import { studaDb } from "../../lib/db/studa-db";
 import type { SearchResultItem } from "../../lib/search/vietnamese-search";
 import {
@@ -731,48 +733,47 @@ export function AppShell({
                 }}
               />
             ) : desktopView === "trash" ? (
-              <div className="w-full h-full flex justify-center overflow-y-auto">
-                <TrashView items={trashItems} />
-              </div>
+              <TrashView items={trashItems} theme={theme} focusMode={focusMode} />
             ) : desktopView === "deadlines" ? (
-              <div className="w-full h-full flex justify-center overflow-y-auto">
-                <RemindersView onOpenNote={(noteId) => void handleOpenNoteById(noteId)} />
-              </div>
-            ) : desktopView === "settings" ? (
-              <EmptyState
-                icon={Settings}
-                title="Cài đặt Studa"
-                description={`Tài khoản chủ: ${userEmail} • Đang chờ đồng bộ: ${pendingOutboxCount} thao tác • Hiệu ứng 3D: ${focusMode ? "Tắt (Tập trung)" : "Bật (Skyward)"}.`}
-                action={
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button variant="secondary" onClick={onToggleTheme}>
-                      Chuyển sang chế độ {theme === "light" ? "Tối" : "Sáng"}
-                    </Button>
-                    <Button variant="secondary" onClick={onToggleFocusMode}>
-                      {focusMode ? "Bật hiệu ứng 3D" : "Bật Chế độ Tập trung"}
-                    </Button>
-                  </div>
-                }
-              />
-            ) : activeSubjectEntry ? (
-              <EmptyState
-                icon={FileText}
-                showSkywardScene
+              <RemindersView
                 theme={theme}
                 focusMode={focusMode}
-                title={activeChapter ? activeChapter.title : activeSubjectEntry.subject.name}
-                description={`${greeting.greeting} Chọn một ghi chú bên trái hoặc tạo ghi chú mới để bắt đầu.`}
-                action={
-                  <Button
-                    variant="primary"
-                    onClick={() => {
-                      void handleCreateNote();
-                    }}
-                  >
-                    <Plus className="w-4 h-4" strokeWidth={1.5} />
-                    Tạo ghi chú mới
-                  </Button>
-                }
+                onOpenNote={(noteId) => void handleOpenNoteById(noteId)}
+              />
+            ) : desktopView === "settings" ? (
+              <SettingsView
+                userEmail={userEmail}
+                theme={theme}
+                focusMode={focusMode}
+                syncStatus={syncStatus}
+                pendingOutboxCount={pendingOutboxCount}
+                onToggleTheme={onToggleTheme}
+                onToggleFocusMode={onToggleFocusMode}
+                onTriggerSync={() => void triggerSync()}
+                onLogout={onLogout}
+              />
+            ) : activeSubjectEntry ? (
+              <SubjectOverviewView
+                subject={activeSubjectEntry.subject}
+                chapters={activeSubjectEntry.chapters}
+                activeChapter={activeChapter}
+                theme={theme}
+                focusMode={focusMode}
+                onCreateNote={() => {
+                  void handleCreateNote();
+                }}
+                onCreateChapter={() => {
+                  setChapterParentSubjectId(activeSubjectEntry.subject.id);
+                  setEditingChapter(null);
+                  setChapterModalOpen(true);
+                }}
+                onSelectChapter={(chapterId) => {
+                  setSelectedChapterId(chapterId);
+                }}
+                onOpenNote={(noteId) => {
+                  setSelectedNoteId(noteId);
+                }}
+                onOpenDeadlines={() => setDesktopView("deadlines")}
               />
             ) : (
               <EmptyState
@@ -809,17 +810,21 @@ export function AppShell({
         {!mobileNoteActive ? (
           <div
             className={
-              mobileTab === "notes"
+              mobileTab === "notes" || mobileTab === "trash" || mobileTab === "deadlines"
                 ? "flex md:hidden flex-1 min-h-0 flex-col overflow-hidden"
-                : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto"
+                : "flex md:hidden flex-1 min-h-0 flex-col p-4 overflow-y-auto skyward-canvas"
             }
           >
             {mobileTab === "subjects" ? (
               renderHierarchyPanel(true)
             ) : mobileTab === "trash" ? (
-              <TrashView items={trashItems} />
+              <TrashView items={trashItems} theme={theme} focusMode={focusMode} />
             ) : mobileTab === "deadlines" ? (
-              <RemindersView onOpenNote={(noteId) => void handleOpenNoteById(noteId)} />
+              <RemindersView
+                theme={theme}
+                focusMode={focusMode}
+                onOpenNote={(noteId) => void handleOpenNoteById(noteId)}
+              />
             ) : mobileTab === "search" ? (
               <SearchTabView onSelectResult={handleSelectSearchResult} />
             ) : (

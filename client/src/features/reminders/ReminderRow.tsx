@@ -43,10 +43,11 @@ export function ReminderRow({
 
   return (
     <div
-      className="p-3 rounded-[8px] flex items-start gap-3"
+      className="p-3.5 rounded-[12px] flex items-start gap-3"
       style={{
         backgroundColor: "var(--bg-surface)",
         border: `1px solid ${isOverdue && !reminder.isCompleted ? "var(--status-danger)" : "var(--border-subtle)"}`,
+        boxShadow: "var(--shadow-card)",
       }}
     >
       <button
