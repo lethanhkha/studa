@@ -55,8 +55,8 @@
   --glass-border-subtle: rgba(255, 255, 255, 0.64);
   --glass-specular: rgba(255, 255, 255, 0.96);
   --glass-specular-soft: rgba(255, 255, 255, 0.55);
-  --glass-filter: blur(20px) saturate(185%) brightness(1.04);
-  --glass-sheet-filter: blur(24px) saturate(180%) brightness(1.03);
+  --glass-filter: blur(14px) saturate(180%) brightness(1.04);
+  --glass-sheet-filter: blur(16px) saturate(175%) brightness(1.03);
   --glass-shadow: 0 12px 34px rgba(14, 116, 144, 0.12);
 }
 
@@ -110,7 +110,7 @@
   --glass-border-subtle: rgba(180, 208, 255, 0.18);
   --glass-specular: rgba(255, 255, 255, 0.24);
   --glass-specular-soft: rgba(255, 255, 255, 0.1);
-  --glass-filter: blur(20px) saturate(185%) brightness(1.08);
-  --glass-sheet-filter: blur(24px) saturate(180%) brightness(1.05);
+  --glass-filter: blur(14px) saturate(180%) brightness(1.08);
+  --glass-sheet-filter: blur(16px) saturate(175%) brightness(1.05);
   --glass-shadow: 0 14px 40px rgba(4, 7, 20, 0.36);
 }

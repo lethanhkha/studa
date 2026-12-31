@@ -33,7 +33,7 @@ export function PaperTiltCard({
   function handlePointerLeave() {
     const el = ref.current;
     if (!el) return;
-    el.style.transform = "perspective(700px) rotateX(0deg) rotateY(0deg) translateY(0px)";
+    el.style.transform = "";
   }
 
   return (
@@ -44,7 +44,6 @@ export function PaperTiltCard({
       className={className}
       style={{
         transition: "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
-        transformStyle: "preserve-3d",
       }}
     >
       {children}

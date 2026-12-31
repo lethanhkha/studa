@@ -245,9 +245,9 @@ export function CurriculumManagerView({
             <span
               className="px-2.5 py-1 rounded-full font-mono-num"
               style={{
-                backgroundColor: "var(--bg-elevated)",
+                backgroundColor: "var(--glass-control-bg)",
                 color: "var(--text-secondary)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
             >
               {yearGroups.length} năm học
@@ -255,9 +255,9 @@ export function CurriculumManagerView({
             <span
               className="px-2.5 py-1 rounded-full font-mono-num"
               style={{
-                backgroundColor: "var(--bg-elevated)",
+                backgroundColor: "var(--glass-control-bg)",
                 color: "var(--text-secondary)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
             >
               {semesters.length} học kỳ
@@ -265,9 +265,9 @@ export function CurriculumManagerView({
             <span
               className="px-2.5 py-1 rounded-full font-mono-num"
               style={{
-                backgroundColor: "var(--bg-elevated)",
+                backgroundColor: "var(--glass-control-bg)",
                 color: "var(--text-secondary)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
             >
               {totalSubjects} môn học
@@ -300,8 +300,8 @@ export function CurriculumManagerView({
                 placeholder="Lọc tên hoặc mã môn học..."
                 className="w-full h-9 pl-9 pr-3 rounded-[10px] text-[13px] outline-none"
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
+                  backgroundColor: "var(--glass-control-bg)",
+                  border: "1px solid var(--glass-border-subtle)",
                   color: "var(--text-primary)",
                 }}
               />
@@ -312,9 +312,9 @@ export function CurriculumManagerView({
               onClick={onToggleShowArchived}
               className="h-9 px-3 rounded-[10px] text-[12px] font-semibold cursor-pointer whitespace-nowrap"
               style={{
-                backgroundColor: showArchived ? "var(--accent-soft)" : "var(--bg-surface)",
+                backgroundColor: showArchived ? "var(--accent-soft)" : "var(--glass-control-bg)",
                 color: showArchived ? "var(--accent-primary)" : "var(--text-secondary)",
-                border: `1px solid ${showArchived ? "var(--accent-primary)" : "var(--border-subtle)"}`,
+                border: `1px solid ${showArchived ? "var(--accent-primary)" : "var(--glass-border-subtle)"}`,
               }}
             >
               {showArchived ? "Đang hiện kỳ lưu trữ" : "Hiện kỳ lưu trữ"}
@@ -423,7 +423,7 @@ export function CurriculumManagerView({
                           if (dropSemesterId === semester.id) setDropSemesterId(null);
                         }}
                         onDrop={(e) => handleSemesterDrop(e, semester.id)}
-                        className="rounded-[16px] p-3.5 flex flex-col gap-3 transition-all glass-card"
+                        className="rounded-[16px] p-3.5 flex flex-col gap-3 transition-all"
                         style={{
                           backgroundColor: isDropActive
                             ? "var(--glass-card-active-bg)"
@@ -597,9 +597,9 @@ export function CurriculumManagerView({
                                     handleSubjectDragOver(e, semester.id, subject.id)
                                   }
                                   onDrop={(e) => handleSubjectDrop(e, semester.id, idx)}
-                                  className="rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing glass-card"
+                                  className="rounded-[12px] p-2.5 flex flex-col gap-2 transition-all cursor-grab active:cursor-grabbing"
                                   style={{
-                                    backgroundColor: "var(--glass-panel-bg)",
+                                    backgroundColor: "var(--glass-control-bg)",
                                     border: isTargetBefore
                                       ? "1.5px solid var(--accent-primary)"
                                       : "1px solid var(--glass-border-subtle)",

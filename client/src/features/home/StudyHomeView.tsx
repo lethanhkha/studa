@@ -161,10 +161,9 @@ export function StudyHomeView({
 
             {subjects.length === 0 ? (
               <div
-                className="rounded-[14px] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                className="rounded-[14px] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-card"
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px dashed var(--border-strong)",
+                  border: "1px dashed var(--glass-border)",
                 }}
               >
                 <div>
@@ -196,11 +195,9 @@ export function StudyHomeView({
                       <button
                         type="button"
                         onClick={() => onOpenSubject(sub.id)}
-                        className="w-full h-full text-left rounded-[14px] p-4 flex flex-col gap-3 cursor-pointer"
+                        className="w-full h-full text-left rounded-[14px] p-4 flex flex-col gap-3 cursor-pointer glass-card"
                         style={{
-                          backgroundColor: "var(--bg-surface)",
-                          border: "1px solid var(--border-subtle)",
-                          boxShadow: "var(--shadow-card)",
+                          boxShadow: "var(--glass-shadow)",
                         }}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -277,8 +274,8 @@ export function StudyHomeView({
                       onClick={() => onOpenNote(note.id)}
                       className="relative w-full text-left p-3 rounded-[10px] overflow-hidden cursor-pointer flex flex-col gap-1"
                       style={{
-                        backgroundColor: "var(--bg-surface)",
-                        border: "1px solid var(--border-subtle)",
+                        backgroundColor: "var(--glass-control-bg)",
+                        border: "1px solid var(--glass-border-subtle)",
                       }}
                     >
                       {note.isPinned ? <span className="paper-dog-ear" aria-hidden="true" /> : null}
@@ -344,8 +341,8 @@ export function StudyHomeView({
                       key={rem.id}
                       className="p-3 rounded-[10px] flex items-center justify-between gap-3"
                       style={{
-                        backgroundColor: "var(--bg-surface)",
-                        border: `1px solid ${isOverdue ? "var(--status-danger)" : "var(--border-subtle)"}`,
+                        backgroundColor: "var(--glass-control-bg)",
+                        border: `1px solid ${isOverdue ? "var(--status-danger)" : "var(--glass-border-subtle)"}`,
                       }}
                     >
                       <button
@@ -357,8 +354,8 @@ export function StudyHomeView({
                         }}
                         className="w-5 h-5 rounded-[6px] shrink-0 flex items-center justify-center cursor-pointer"
                         style={{
-                          border: "1px solid var(--border-strong)",
-                          backgroundColor: "var(--bg-surface)",
+                          border: "1px solid var(--glass-border)",
+                          backgroundColor: "var(--glass-control-bg)",
                         }}
                         aria-label="Đánh dấu hoàn thành"
                       >

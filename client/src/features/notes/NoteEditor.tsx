@@ -401,9 +401,9 @@ function NoteEditorInner({
             }}
             className="h-8 max-w-[130px] md:max-w-[160px] px-2 rounded-[6px] text-[12px] outline-none cursor-pointer"
             style={{
-              backgroundColor: "var(--bg-surface)",
+              backgroundColor: "var(--glass-control-bg)",
               color: "var(--text-secondary)",
-              border: "1px solid var(--border-subtle)",
+              border: "1px solid var(--glass-border-subtle)",
             }}
             aria-label="Chọn chương cho ghi chú"
             title="Chương"
@@ -641,9 +641,9 @@ function NoteEditorInner({
               onClick={handleExportMarkdown}
               className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-[7px] text-[11px] font-semibold cursor-pointer"
               style={{
-                backgroundColor: "var(--bg-elevated)",
+                backgroundColor: "var(--glass-control-bg)",
                 color: "var(--text-secondary)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
               title="Tải ghi chú dạng Markdown (.md)"
             >

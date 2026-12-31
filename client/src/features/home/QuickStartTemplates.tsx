@@ -90,11 +90,9 @@ export function QuickStartTemplates({
                 type="button"
                 disabled={busyId !== null}
                 onClick={() => void handlePick(id)}
-                className="w-full h-full text-left p-4 rounded-[14px] flex flex-col gap-2.5 cursor-pointer disabled:opacity-60"
+                className="w-full h-full text-left p-4 rounded-[14px] flex flex-col gap-2.5 cursor-pointer disabled:opacity-60 glass-card"
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
-                  boxShadow: "var(--shadow-card)",
+                  boxShadow: "var(--glass-shadow)",
                 }}
               >
                 <div

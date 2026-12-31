@@ -54,9 +54,9 @@ export function PomodoroWidget() {
     <div
       className="rounded-[14px] p-4 flex flex-col gap-3 min-w-[230px]"
       style={{
-        backgroundColor: "var(--bg-surface)",
-        border: "1px solid var(--border-subtle)",
-        boxShadow: "var(--shadow-card)",
+        backgroundColor: "var(--glass-control-bg)",
+        border: "1px solid var(--glass-border-subtle)",
+        boxShadow: "inset 0 1px 0 var(--glass-specular-soft)",
       }}
     >
       <div className="flex items-center justify-between gap-2">
@@ -124,9 +124,9 @@ export function PomodoroWidget() {
             onClick={handleReset}
             className="w-9 h-9 rounded-[10px] flex items-center justify-center cursor-pointer"
             style={{
-              backgroundColor: "var(--bg-elevated)",
+              backgroundColor: "var(--glass-control-bg)",
               color: "var(--text-secondary)",
-              border: "1px solid var(--border-subtle)",
+              border: "1px solid var(--glass-border-subtle)",
             }}
             aria-label="Đặt lại đồng hồ"
           >
@@ -137,7 +137,7 @@ export function PomodoroWidget() {
 
       <div
         className="w-full h-1.5 rounded-full overflow-hidden"
-        style={{ backgroundColor: "var(--bg-elevated)" }}
+        style={{ backgroundColor: "var(--glass-control-bg)" }}
       >
         <div
           className="h-full rounded-full transition-all duration-300"
