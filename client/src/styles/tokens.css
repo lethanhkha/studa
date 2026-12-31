@@ -43,14 +43,19 @@
   --scrollbar-thumb: rgba(108, 118, 148, 0.28);
   --scrollbar-thumb-hover: rgba(37, 99, 235, 0.45);
 
-  --glass-sidebar-bg: rgba(255, 251, 242, 0.58);
-  --glass-panel-bg: rgba(255, 255, 255, 0.48);
-  --glass-sheet-bg: rgba(255, 255, 255, 0.72);
-  --glass-card-bg: rgba(255, 255, 255, 0.56);
-  --glass-card-active-bg: rgba(235, 243, 255, 0.74);
-  --glass-border: rgba(255, 255, 255, 0.65);
-  --glass-border-subtle: rgba(218, 202, 176, 0.45);
-  --glass-shadow: 0 10px 32px rgba(37, 50, 92, 0.09);
+  --glass-sidebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 251, 242, 0.42) 100%);
+  --glass-panel-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 252, 246, 0.36) 100%);
+  --glass-sheet-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 253, 248, 0.58) 100%);
+  --glass-card-bg: rgba(255, 255, 255, 0.46);
+  --glass-card-active-bg: rgba(235, 243, 255, 0.72);
+  --glass-control-bg: rgba(255, 255, 255, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.82);
+  --glass-border-subtle: rgba(255, 255, 255, 0.58);
+  --glass-specular: rgba(255, 255, 255, 0.92);
+  --glass-specular-soft: rgba(255, 255, 255, 0.48);
+  --glass-filter: blur(20px) saturate(175%) brightness(1.03);
+  --glass-sheet-filter: blur(24px) saturate(180%) brightness(1.02);
+  --glass-shadow: 0 12px 34px rgba(37, 50, 92, 0.1);
 }
 
 [data-theme="dark"] {
@@ -85,18 +90,25 @@
 
   --dot-color: rgba(125, 211, 252, 0.12);
   --sky-gradient:
-    radial-gradient(circle at 20% 18%, rgba(255, 126, 98, 0.18), transparent 44%),
-    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.2), transparent 45%),
-    linear-gradient(180deg, #0D1021 0%, #161B36 58%, #221B35 100%);
+    radial-gradient(circle at 12% 24%, rgba(255, 126, 98, 0.22), transparent 44%),
+    radial-gradient(circle at 8% 78%, rgba(56, 189, 248, 0.2), transparent 46%),
+    radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.22), transparent 46%),
+    radial-gradient(circle at 65% 82%, rgba(129, 140, 248, 0.16), transparent 48%),
+    linear-gradient(180deg, #10152B 0%, #192042 56%, #262040 100%);
   --scrollbar-thumb: rgba(132, 144, 181, 0.26);
   --scrollbar-thumb-hover: rgba(56, 189, 248, 0.45);
 
-  --glass-sidebar-bg: rgba(15, 19, 38, 0.56);
-  --glass-panel-bg: rgba(20, 25, 48, 0.46);
-  --glass-sheet-bg: rgba(22, 28, 52, 0.66);
-  --glass-card-bg: rgba(26, 33, 60, 0.52);
-  --glass-card-active-bg: rgba(27, 48, 82, 0.72);
-  --glass-border: rgba(148, 179, 255, 0.16);
-  --glass-border-subtle: rgba(125, 150, 210, 0.16);
-  --glass-shadow: 0 12px 36px rgba(4, 7, 20, 0.42);
+  --glass-sidebar-bg: linear-gradient(180deg, rgba(44, 58, 108, 0.28) 0%, rgba(26, 36, 72, 0.22) 100%);
+  --glass-panel-bg: linear-gradient(160deg, rgba(40, 54, 102, 0.26) 0%, rgba(22, 31, 64, 0.2) 100%);
+  --glass-sheet-bg: linear-gradient(165deg, rgba(34, 46, 86, 0.46) 0%, rgba(20, 28, 56, 0.4) 100%);
+  --glass-card-bg: rgba(42, 56, 104, 0.28);
+  --glass-card-active-bg: rgba(38, 72, 126, 0.54);
+  --glass-control-bg: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(200, 222, 255, 0.26);
+  --glass-border-subtle: rgba(180, 208, 255, 0.18);
+  --glass-specular: rgba(255, 255, 255, 0.24);
+  --glass-specular-soft: rgba(255, 255, 255, 0.1);
+  --glass-filter: blur(20px) saturate(185%) brightness(1.08);
+  --glass-sheet-filter: blur(24px) saturate(180%) brightness(1.05);
+  --glass-shadow: 0 14px 40px rgba(4, 7, 20, 0.36);
 }

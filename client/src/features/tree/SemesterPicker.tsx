@@ -31,18 +31,27 @@ export function SemesterPicker({
           aria-label="Chọn học kỳ"
           value={selectedId ?? ""}
           onChange={(e) => onSelect(e.target.value)}
-          className="h-9 flex-1 min-w-0 px-2.5 rounded-[6px] text-[13px] font-medium outline-none cursor-pointer"
+          className="h-9 flex-1 min-w-0 px-2.5 rounded-[8px] text-[13px] font-medium outline-none cursor-pointer"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            border: "1px solid var(--border-subtle)",
+            backgroundColor: "var(--glass-control-bg)",
+            border: "1px solid var(--glass-border-subtle)",
             color: "var(--text-primary)",
           }}
         >
           {semesters.length === 0 ? (
-            <option value="">Chưa có học kỳ</option>
+            <option
+              value=""
+              style={{ backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
+            >
+              Chưa có học kỳ
+            </option>
           ) : null}
           {semesters.map((s) => (
-            <option key={s.id} value={s.id}>
+            <option
+              key={s.id}
+              value={s.id}
+              style={{ backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
+            >
               {s.isCurrent ? "⭐ " : ""}
               {s.name}
               {s.isArchived ? " (Lưu trữ)" : ""}
@@ -52,11 +61,11 @@ export function SemesterPicker({
         <button
           type="button"
           onClick={onCreate}
-          className="w-9 h-9 shrink-0 rounded-[6px] flex items-center justify-center cursor-pointer"
+          className="w-9 h-9 shrink-0 rounded-[8px] flex items-center justify-center cursor-pointer"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            border: "1px solid var(--border-subtle)",
-            color: "var(--text-secondary)",
+            backgroundColor: "var(--glass-control-bg)",
+            border: "1px solid var(--glass-border-subtle)",
+            color: "var(--text-primary)",
           }}
           title="Thêm học kỳ mới"
           aria-label="Thêm học kỳ mới"

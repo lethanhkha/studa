@@ -760,11 +760,11 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="w-full h-9 px-3 rounded-[6px] flex items-center justify-between text-[13px] cursor-pointer"
+              className="w-full h-9 px-3 rounded-[8px] flex items-center justify-between text-[13px] cursor-pointer"
               style={{
-                backgroundColor: "var(--bg-elevated)",
-                color: "var(--text-muted)",
-                border: "1px solid var(--border-subtle)",
+                backgroundColor: "var(--glass-control-bg)",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--glass-border-subtle)",
               }}
             >
               <span className="flex items-center gap-2">
