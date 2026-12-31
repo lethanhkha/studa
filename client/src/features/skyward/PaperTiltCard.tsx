@@ -27,6 +27,8 @@ export function PaperTiltCard({
     const rx = (-py * maxTilt * 2).toFixed(2);
     const ry = (px * maxTilt * 2).toFixed(2);
 
+    el.style.setProperty("--mx", `${((px + 0.5) * 100).toFixed(1)}%`);
+    el.style.setProperty("--my", `${((py + 0.5) * 100).toFixed(1)}%`);
     el.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-1px)`;
   }
 
@@ -41,7 +43,7 @@ export function PaperTiltCard({
       ref={ref}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className={className}
+      className={`glass-spotlight ${className}`}
       style={{
         transition: "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}

@@ -344,6 +344,103 @@
   animation: motion-drop-flash 460ms var(--ease-paper-out) both;
 }
 
+@keyframes motion-dropdown-open {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.motion-dropdown-open {
+  animation: motion-dropdown-open 190ms var(--ease-paper-out) both;
+}
+
+@keyframes motion-trash-wiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-10deg) scale(1.06); }
+  45% { transform: rotate(9deg) scale(1.06); }
+  70% { transform: rotate(-5deg) scale(1.02); }
+}
+
+.motion-trash-wiggle {
+  animation: motion-trash-wiggle 420ms var(--ease-tactile);
+}
+
+@keyframes motion-fly-paper {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  35% {
+    opacity: 0.96;
+    transform: translate(
+      calc(-50% + var(--fx-dx) * 0.38),
+      calc(-50% + var(--fx-dy) * 0.25 - 64px)
+    ) scale(0.82) rotate(calc(var(--fx-rot) * 0.4));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+      calc(-50% + var(--fx-dx)),
+      calc(-50% + var(--fx-dy))
+    ) scale(0.2) rotate(var(--fx-rot));
+  }
+}
+
+.motion-fly-paper {
+  animation: motion-fly-paper 560ms var(--ease-paper-out) forwards;
+}
+
+@keyframes motion-shred-strip {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--shred-tx), var(--shred-ty)) rotate(var(--shred-rot)) scale(0.65);
+  }
+}
+
+.motion-shred-strip {
+  animation: motion-shred-strip 660ms cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.glass-spotlight {
+  position: relative;
+}
+
+.glass-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.22),
+    transparent 65%
+  );
+}
+
+.glass-spotlight:hover::after {
+  opacity: 1;
+}
+
+[data-theme="dark"] .glass-spotlight::after {
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(125, 211, 252, 0.16),
+    transparent 65%
+  );
+}
+
 /* Focus Mode (3D Off) & reduced motion */
 [data-focus-mode="true"] .animate-origami-float,
 [data-focus-mode="true"] .origami-companion,
@@ -385,5 +482,9 @@
 
   .motion-safe-card:hover .motion-card-surface {
     transform: none !important;
+  }
+
+  .glass-spotlight::after {
+    display: none !important;
   }
 }

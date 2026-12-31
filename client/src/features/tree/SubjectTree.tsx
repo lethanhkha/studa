@@ -11,7 +11,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { OrigamiPlaneCompanion } from "../skyward/OrigamiPlaneCompanion";
@@ -47,6 +47,45 @@ export function SubjectTree({
   onDeleteChapter,
 }: SubjectTreeProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const treeRef = useRef<HTMLDivElement | null>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const prevTopRef = useRef<number | null>(null);
+  const [planeState, setPlaneState] = useState<{ top: number; tilt: number; visible: boolean }>({
+    top: 0,
+    tilt: -6,
+    visible: false,
+  });
+
+  useLayoutEffect(() => {
+    if (!selectedSubjectId || !treeRef.current) {
+      setPlaneState((prev) => ({ ...prev, visible: false }));
+      return;
+    }
+    const rowEl = rowRefs.current[selectedSubjectId];
+    if (!rowEl) {
+      setPlaneState((prev) => ({ ...prev, visible: false }));
+      return;
+    }
+    const nextTop = rowEl.offsetTop - 7;
+    const prevTop = prevTopRef.current;
+    const movingDown = prevTop !== null && nextTop > prevTop;
+    const movingUp = prevTop !== null && nextTop < prevTop;
+    prevTopRef.current = nextTop;
+
+    const flightTilt = movingDown ? 24 : movingUp ? -28 : -6;
+    setPlaneState({ top: nextTop, tilt: flightTilt, visible: true });
+
+    if (movingDown || movingUp) {
+      const timer = window.setTimeout(() => {
+        setPlaneState((prev) => ({ ...prev, tilt: -6 }));
+      }, 340);
+      return () => window.clearTimeout(timer);
+    }
+  }, [selectedSubjectId, tree, expanded]);
+
+  useEffect(() => {
+    prevTopRef.current = null;
+  }, [hasSemester]);
 
   function toggleExpand(subjectId: string) {
     setExpanded((prev) => ({ ...prev, [subjectId]: !(prev[subjectId] ?? true) }));
@@ -97,7 +136,23 @@ export function SubjectTree({
   }
 
   return (
-    <div className="flex flex-col gap-0.5">
+    <div ref={treeRef} className="relative flex flex-col gap-0.5">
+      {/* Single persistent flying origami plane that glides to the active subject */}
+      {planeState.visible ? (
+        <div
+          className="pointer-events-none absolute -right-1 z-20"
+          style={{
+            top: `${planeState.top}px`,
+            transform: `rotate(${planeState.tilt}deg)`,
+            transition:
+              "top 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+          aria-hidden="true"
+        >
+          <OrigamiPlaneCompanion size={22} accent="blue" />
+        </div>
+      ) : null}
+
       {tree.map(({ subject, chapters }) => {
         const isExpanded = expanded[subject.id] ?? true;
         const isSubjectActive =
@@ -107,14 +162,13 @@ export function SubjectTree({
           SUBJECT_COLORS.cobalt;
 
         return (
-          <div key={subject.id} className="relative flex flex-col">
-            {isSubjectActive ? (
-              <OrigamiPlaneCompanion
-                size={22}
-                accent="blue"
-                className="absolute -top-2 right-0 z-10"
-              />
-            ) : null}
+          <div
+            key={subject.id}
+            ref={(el) => {
+              rowRefs.current[subject.id] = el;
+            }}
+            className="relative flex flex-col"
+          >
             <div
               className="group flex items-center gap-1.5 px-2 h-9 rounded-[10px] cursor-pointer transition-all"
               style={{

@@ -65,6 +65,7 @@ import { createNote } from "../../lib/repositories/note-repo";
 import { runSyncCycle } from "../../lib/sync/sync-engine";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
+import { OrigamiFxOverlay, triggerFlyToTrash } from "../../features/skyward/OrigamiFxOverlay";
 import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
@@ -265,6 +266,7 @@ export function AppShell({
       title: `Chuyển "${semester.name}" vào Thùng rác?`,
       message: `Học kỳ này cùng ${counts.subjectsCount} môn học, ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
+        triggerFlyToTrash(null, semester.name);
         await softDeleteSemesterCascade(semester.id);
         if (selectedSemesterId === semester.id) {
           setSelectedSemesterId(null);
@@ -282,6 +284,7 @@ export function AppShell({
       title: `Chuyển "${subject.name}" vào Thùng rác?`,
       message: `Môn học này cùng ${counts.chaptersCount} chương và ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
+        triggerFlyToTrash(null, subject.name);
         await softDeleteSubjectCascade(subject.id);
         if (selectedSubjectId === subject.id) {
           setSelectedSubjectId(null);
@@ -298,6 +301,7 @@ export function AppShell({
       title: `Chuyển "${chapter.title}" vào Thùng rác?`,
       message: `Chương này cùng ${counts.notesCount} ghi chú sẽ được giữ an toàn trong Thùng rác 30 ngày.`,
       onConfirm: async () => {
+        triggerFlyToTrash(null, chapter.title);
         await softDeleteChapterCascade(chapter.id);
         if (selectedChapterId === chapter.id) {
           setSelectedChapterId(null);
@@ -363,7 +367,7 @@ export function AppShell({
           />
         </div>
 
-        <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5">
+        <div className="flex items-center justify-between px-1.5 pt-1 pb-1.5" data-subjects-target="true">
           <span
             className="text-[11px] font-semibold uppercase tracking-wider"
             style={{ color: "var(--text-muted)" }}
@@ -675,6 +679,7 @@ export function AppShell({
             </button>
             <button
               type="button"
+              data-trash-target="true"
               onClick={() => setDesktopView("trash")}
               className="h-9 px-2.5 rounded-[6px] flex items-center justify-between text-[13px] font-medium cursor-pointer"
               style={{
@@ -1226,6 +1231,7 @@ export function AppShell({
       />
 
       <OrigamiCelebration />
+      <OrigamiFxOverlay />
     </div>
   );
 }

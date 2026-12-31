@@ -1,5 +1,6 @@
 import type { Semester } from "@studa/shared";
 import { Archive, ArchiveRestore, Plus, Star } from "lucide-react";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 
 export interface SemesterPickerProps {
   semesters: Semester[];
@@ -27,37 +28,18 @@ export function SemesterPicker({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
-        <select
-          aria-label="Chọn học kỳ"
+        <GlassSelect
+          ariaLabel="Chọn học kỳ"
           value={selectedId ?? ""}
-          onChange={(e) => onSelect(e.target.value)}
-          className="h-9 flex-1 min-w-0 px-2.5 rounded-[8px] text-[13px] font-medium outline-none cursor-pointer"
-          style={{
-            backgroundColor: "var(--glass-control-bg)",
-            border: "1px solid var(--glass-border-subtle)",
-            color: "var(--text-primary)",
-          }}
-        >
-          {semesters.length === 0 ? (
-            <option
-              value=""
-              style={{ backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
-            >
-              Chưa có học kỳ
-            </option>
-          ) : null}
-          {semesters.map((s) => (
-            <option
-              key={s.id}
-              value={s.id}
-              style={{ backgroundColor: "var(--bg-surface)", color: "var(--text-primary)" }}
-            >
-              {s.isCurrent ? "⭐ " : ""}
-              {s.name}
-              {s.isArchived ? " (Lưu trữ)" : ""}
-            </option>
-          ))}
-        </select>
+          placeholder="Chưa có học kỳ"
+          className="flex-1 min-w-0"
+          options={semesters.map((s) => ({
+            value: s.id,
+            label: `${s.isCurrent ? "⭐ " : ""}${s.name}`,
+            badge: s.isArchived ? "Lưu trữ" : undefined,
+          }))}
+          onChange={(val) => onSelect(val)}
+        />
         <button
           type="button"
           onClick={onCreate}

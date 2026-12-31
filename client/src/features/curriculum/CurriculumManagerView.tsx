@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "../../components/ui/Button";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { groupSemestersByAcademicYear } from "../../lib/curriculum/curriculum-helpers";
 import {
   moveSubjectToSemester,
@@ -698,30 +699,24 @@ export function CurriculumManagerView({
                                       style={{ color: "var(--text-muted)" }}
                                       strokeWidth={1.6}
                                     />
-                                    <select
-                                      aria-label={`Chuyển ${subject.name} sang học kỳ khác`}
+                                    <GlassSelect
+                                      ariaLabel={`Chuyển ${subject.name} sang học kỳ khác`}
+                                      size="sm"
                                       value={subject.semesterId}
-                                      onChange={(e) => {
-                                        const nextSemId = e.target.value;
+                                      className="flex-1 min-w-0"
+                                      options={semesters.map((opt) => ({
+                                        value: opt.id,
+                                        label:
+                                          opt.id === subject.semesterId
+                                            ? `Đang ở: ${opt.name}`
+                                            : `Chuyển → ${opt.name}`,
+                                      }))}
+                                      onChange={(nextSemId) => {
                                         if (nextSemId && nextSemId !== subject.semesterId) {
                                           void handleMoveSubject(subject.id, nextSemId);
                                         }
                                       }}
-                                      className="h-7 flex-1 min-w-0 px-2 rounded-[7px] text-[11px] font-medium outline-none cursor-pointer"
-                                      style={{
-                                        backgroundColor: "var(--bg-surface)",
-                                        border: "1px solid var(--border-subtle)",
-                                        color: "var(--text-secondary)",
-                                      }}
-                                    >
-                                      {semesters.map((opt) => (
-                                        <option key={opt.id} value={opt.id}>
-                                          {opt.id === subject.semesterId
-                                            ? `Đang ở: ${opt.name}`
-                                            : `Chuyển → ${opt.name}`}
-                                        </option>
-                                      ))}
-                                    </select>
+                                    />
                                   </div>
                                 </div>
                               );

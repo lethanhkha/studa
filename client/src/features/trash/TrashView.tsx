@@ -8,6 +8,10 @@ import {
   restoreEntity,
   type TrashItem,
 } from "../../lib/repositories/hierarchy-repo";
+import {
+  triggerFlyRestore,
+  triggerPaperShred,
+} from "../skyward/OrigamiFxOverlay";
 import { PaperTiltCard } from "../skyward/PaperTiltCard";
 import { SkywardPageShell } from "../skyward/SkywardPageShell";
 
@@ -108,11 +112,9 @@ export function TrashView({
             return (
               <PaperTiltCard key={`${item.entity}-${item.id}`} maxTilt={2.5}>
                 <div
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-[12px]"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-[12px] glass-card"
                   style={{
-                    backgroundColor: "var(--bg-surface)",
-                    border: "1px solid var(--border-subtle)",
-                    boxShadow: "var(--shadow-card)",
+                    boxShadow: "var(--glass-shadow)",
                   }}
                 >
                   <div className="flex-1 min-w-0 flex flex-col gap-2">
@@ -160,7 +162,14 @@ export function TrashView({
                     <Button
                       size="sm"
                       variant="secondary"
-                      onClick={() => restoreEntity(item.entity, item.id)}
+                      onClick={(event) => {
+                        const card = event.currentTarget.closest(".glass-card");
+                        triggerFlyRestore(
+                          card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect(),
+                          item.title,
+                        );
+                        void restoreEntity(item.entity, item.id);
+                      }}
                     >
                       <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
                       Khôi phục
@@ -168,7 +177,12 @@ export function TrashView({
                     <Button
                       size="sm"
                       variant="danger"
-                      onClick={() => purgeEntityPermanently(item.entity, item.id)}
+                      onClick={(event) => {
+                        const card = event.currentTarget.closest(".glass-card");
+                        const rect = card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect();
+                        triggerPaperShred(rect);
+                        void purgeEntityPermanently(item.entity, item.id);
+                      }}
                     >
                       <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
                       Xóa vĩnh viễn

@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AttachmentPreviewModal,
   type AttachmentPreviewState,
@@ -26,6 +26,7 @@ import { ImageCardNode } from "../attachments/ImageCardNode";
 import { PdfChipNode } from "../attachments/PdfChipNode";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -40,6 +41,7 @@ import {
   updateNote,
 } from "../../lib/repositories/note-repo";
 import { createReminder } from "../../lib/repositories/reminder-repo";
+import { triggerFlyToTrash } from "../skyward/OrigamiFxOverlay";
 import { ConflictBanner } from "./ConflictBanner";
 import { EditorToolbar, type MathMode } from "./EditorToolbar";
 import { TagInput } from "./TagInput";
@@ -138,7 +140,19 @@ function NoteEditorInner({
   extraToolbarActions,
 }: NoteEditorProps & { note: Note }) {
   const { saveStatus, scheduleSave, flushSave } = useNoteEditor(note.id);
-  const [title, setTitle] = useState(note.title);
+  const isDefaultUntitled = !note.title.trim() || note.title.trim() === DEFAULT_TITLE;
+  const [title, setTitle] = useState(isDefaultUntitled ? "" : note.title);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isDefaultUntitled) {
+      const id = window.requestAnimationFrame(() => {
+        titleInputRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+  }, [isDefaultUntitled]);
   const [mathDialog, setMathDialog] = useState<MathDialogState | null>(null);
   const [previewAttachment, setPreviewAttachment] =
     useState<AttachmentPreviewState | null>(null);
@@ -303,14 +317,15 @@ function NoteEditorInner({
   }
 
   async function handleSoftDelete() {
+    triggerFlyToTrash(sheetRef.current?.getBoundingClientRect(), title.trim() || DEFAULT_TITLE);
     await flushSave();
     await softDeleteNote(note.id);
     onDeleted?.();
   }
 
   function handleTitleBlur() {
-    if (!title.trim()) {
-      setTitle(DEFAULT_TITLE);
+    const trimmed = title.trim();
+    if (!trimmed) {
       scheduleSave({ title: DEFAULT_TITLE });
     }
     void flushSave();
@@ -394,27 +409,23 @@ function NoteEditorInner({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto">
-          <select
+          <GlassSelect
+            ariaLabel="Chọn chương cho ghi chú"
+            size="sm"
             value={chapterValue}
-            onChange={(event) => {
-              void updateNote(note.id, { chapterId: event.target.value || null });
+            placeholder="Không chương"
+            className="max-w-[140px] md:max-w-[175px]"
+            options={[
+              { value: "", label: "Không chương" },
+              ...chapters.map((chapter) => ({
+                value: chapter.id,
+                label: chapter.title,
+              })),
+            ]}
+            onChange={(val) => {
+              void updateNote(note.id, { chapterId: val || null });
             }}
-            className="h-8 max-w-[130px] md:max-w-[160px] px-2 rounded-[6px] text-[12px] outline-none cursor-pointer"
-            style={{
-              backgroundColor: "var(--glass-control-bg)",
-              color: "var(--text-secondary)",
-              border: "1px solid var(--glass-border-subtle)",
-            }}
-            aria-label="Chọn chương cho ghi chú"
-            title="Chương"
-          >
-            <option value="">Không chương</option>
-            {chapters.map((chapter) => (
-              <option key={chapter.id} value={chapter.id}>
-                {chapter.title}
-              </option>
-            ))}
-          </select>
+          />
 
           <button
             type="button"
@@ -520,6 +531,7 @@ function NoteEditorInner({
       <div className="relative flex-1 min-h-0 overflow-y-auto bg-transparent">
         <div className="relative z-10 px-3 md:px-6 py-4 md:py-7">
           <div
+            ref={sheetRef}
             className="studa-editor relative w-full max-w-[780px] mx-auto rounded-[18px] px-5 py-6 md:px-10 md:py-8 flex flex-col overflow-hidden glass-sheet motion-sheet-unfold"
           >
             {note.isPinned ? <span className="paper-dog-ear motion-dog-ear" aria-hidden="true" /> : null}
@@ -563,15 +575,22 @@ function NoteEditorInner({
           ) : null}
 
           <input
+            ref={titleInputRef}
             type="text"
             value={title}
             onChange={(event) => {
               const nextTitle = event.target.value;
               setTitle(nextTitle);
-              scheduleSave({ title: nextTitle });
+              scheduleSave({ title: nextTitle.trim() || DEFAULT_TITLE });
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                editor?.commands.focus();
+              }
             }}
             onBlur={handleTitleBlur}
-            placeholder={DEFAULT_TITLE}
+            placeholder="Ghi chú chưa đặt tên..."
             maxLength={240}
             className="studa-title-input w-full bg-transparent border-0 outline-none text-[24px] font-bold leading-[1.3] tracking-[-0.02em] p-0 mb-3"
             style={{ color: "var(--text-primary)" }}
@@ -702,23 +721,17 @@ function NoteEditorInner({
           >
             Chọn môn học đích
           </label>
-          <select
+          <GlassSelect
             id="move-note-subject"
+            ariaLabel="Chọn môn học đích"
             value={targetSubjectId}
-            onChange={(e) => setTargetSubjectId(e.target.value)}
-            className="h-10 px-3 rounded-[8px] text-[13px] outline-none cursor-pointer"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              color: "var(--text-primary)",
-            }}
-          >
-            {(allSubjects ?? []).map((sub) => (
-              <option key={sub.id} value={sub.id}>
-                {sub.name} ({sub.semesterName})
-              </option>
-            ))}
-          </select>
+            className="w-full"
+            options={(allSubjects ?? []).map((sub) => ({
+              value: sub.id,
+              label: `${sub.name} (${sub.semesterName})`,
+            }))}
+            onChange={(val) => setTargetSubjectId(val)}
+          />
           <p className="text-[12px]" style={{ color: "var(--text-muted)" }}>
             Ghi chú sẽ được chuyển sang môn mới (chưa gán chương).
           </p>
