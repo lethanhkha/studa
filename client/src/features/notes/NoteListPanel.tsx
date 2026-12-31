@@ -3,6 +3,7 @@ import { Archive, FileText, FolderOpen, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { GlassSelect } from "../../components/ui/GlassSelect";
 import { Skeleton } from "../../components/ui/Skeleton";
 import {
   softDeleteNote,
@@ -23,6 +24,8 @@ export interface NoteListPanelProps {
   onCreateNote: () => void;
   onOpenSubjectOverview?: () => void;
   onNoteDeleted?: (noteId: string) => void;
+  quickSubjects?: Array<{ id: string; name: string; badge?: string }>;
+  onQuickSelectSubject?: (subjectId: string) => void;
 }
 
 export function NoteListPanel({
@@ -34,6 +37,8 @@ export function NoteListPanel({
   onCreateNote,
   onOpenSubjectOverview,
   onNoteDeleted,
+  quickSubjects,
+  onQuickSelectSubject,
 }: NoteListPanelProps) {
   const [showArchivedNotes, setShowArchivedNotes] = useState(false);
 
@@ -49,6 +54,31 @@ export function NoteListPanel({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {quickSubjects && onQuickSelectSubject ? (
+        <div
+          className="px-4 pt-3 pb-2.5 shrink-0 flex flex-col gap-1.5"
+          style={{ borderBottom: "1px solid var(--glass-border-subtle)" }}
+        >
+          <span
+            className="text-[11px] font-semibold uppercase tracking-wider"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Chuyển nhanh môn học
+          </span>
+          <GlassSelect
+            value={subject?.id ?? ""}
+            options={quickSubjects.map((item) => ({
+              value: item.id,
+              label: item.name,
+              badge: item.badge,
+            }))}
+            onChange={onQuickSelectSubject}
+            placeholder="Chọn môn học để xem ghi chú..."
+            ariaLabel="Chọn nhanh môn học"
+            className="w-full"
+          />
+        </div>
+      ) : null}
       <div
         className="px-4 pt-4 pb-3 flex items-start justify-between gap-2 shrink-0"
         style={{ borderBottom: "1px solid var(--border-subtle)" }}
@@ -160,7 +190,11 @@ export function NoteListPanel({
           <EmptyState
             icon={FolderOpen}
             title="Chưa chọn môn học"
-            description="Chọn một môn học hoặc chương ở cây bên trái để xem danh sách ghi chú."
+            description={
+              quickSubjects && onQuickSelectSubject
+                ? "Chọn nhanh một môn học ở ô phía trên để xem và tạo ghi chú."
+                : "Chọn một môn học hoặc chương ở cây bên trái để xem danh sách ghi chú."
+            }
           />
         </div>
       ) : notes === undefined ? (

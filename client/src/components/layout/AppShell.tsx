@@ -168,6 +168,21 @@ export function AppShell({
     }));
   }, [allSubjectsStats?.subjects, semesters]);
 
+  const mobileQuickSubjects = useMemo(() => {
+    if ((tree?.length ?? 0) > 0) {
+      return (tree ?? []).map((entry) => ({
+        id: entry.subject.id,
+        name: entry.subject.name,
+        badge: entry.subject.code || undefined,
+      }));
+    }
+    return allSubjectsForMove.map((s) => ({
+      id: s.id,
+      name: s.name,
+      badge: s.semesterName,
+    }));
+  }, [tree, allSubjectsForMove]);
+
   useEffect(() => {
     const handleGlobalKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -1210,6 +1225,22 @@ export function AppShell({
                 onSelectNote={(noteId) => setSelectedNoteId(noteId)}
                 onCreateNote={() => {
                   void handleCreateNote();
+                }}
+                quickSubjects={mobileQuickSubjects}
+                onQuickSelectSubject={(subjectId) => {
+                  const found = allSubjectsStats?.subjects.find((s) => s.id === subjectId);
+                  if (found && found.semesterId !== selectedSemesterId) {
+                    setSelectedSemesterId(found.semesterId);
+                  }
+                  setSelectedSubjectId(subjectId);
+                  setSelectedChapterId(null);
+                  setSelectedNoteId(null);
+                  setDesktopView("workspace");
+                }}
+                onNoteDeleted={(noteId) => {
+                  if (selectedNoteId === noteId) {
+                    setSelectedNoteId(null);
+                  }
                 }}
               />
             )}
