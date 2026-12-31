@@ -1,19 +1,28 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface PaperTiltCardProps {
   children: ReactNode;
   className?: string;
   maxTilt?: number;
+  disabled?: boolean;
 }
 
 export function PaperTiltCard({
   children,
   className = "",
   maxTilt = 4.5,
+  disabled = false,
 }: PaperTiltCardProps) {
   const ref = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (disabled && ref.current) {
+      ref.current.style.transform = "";
+    }
+  }, [disabled]);
+
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (disabled) return;
     if (event.pointerType === "touch") return;
     if (document.documentElement.dataset.focusMode === "true") return;
     const el = ref.current;

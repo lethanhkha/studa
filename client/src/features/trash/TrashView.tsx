@@ -8,10 +8,8 @@ import {
   restoreEntity,
   type TrashItem,
 } from "../../lib/repositories/hierarchy-repo";
-import {
-  triggerFlyRestore,
-  triggerPaperShred,
-} from "../skyward/OrigamiFxOverlay";
+import { triggerFlyRestore } from "../skyward/OrigamiFxOverlay";
+import { useLowPolyShatter } from "../skyward/useLowPolyShatter";
 import { PaperTiltCard } from "../skyward/PaperTiltCard";
 import { SkywardPageShell } from "../skyward/SkywardPageShell";
 
@@ -34,6 +32,8 @@ export function TrashView({
   focusMode = false,
 }: TrashViewProps) {
   const surfaceBg = "var(--glass-panel-bg)";
+  const { getPhase, getSlotHeight, isReducedCollapse, triggerShatter } =
+    useLowPolyShatter();
 
   return (
     <SkywardPageShell theme={theme} focusMode={focusMode} maxWidthClass="max-w-[880px]">
@@ -96,8 +96,17 @@ export function TrashView({
           />
         </div>
       ) : (
-        <div className="flex flex-col gap-3 pb-4">
+        <div className="flex flex-col pb-4">
           {items.map((item) => {
+            const itemKey = `${item.entity}-${item.id}`;
+            const phase = getPhase(itemKey);
+            const isBusy = phase !== "idle";
+            const isImpacting = phase === "impact" || phase === "cracking";
+            const isHidden = phase === "shattered" || phase === "collapsing";
+            const isCollapsing = phase === "collapsing";
+            const reduced = isReducedCollapse(itemKey);
+            const lockedHeight = getSlotHeight(itemKey);
+
             const pct = Math.min(
               100,
               Math.max(4, Math.round((item.daysRemaining / TRASH_RETENTION_DAYS) * 100)),
@@ -109,87 +118,123 @@ export function TrashView({
                   ? "var(--status-warning)"
                   : "var(--status-success)";
 
-            return (
-              <PaperTiltCard key={`${item.entity}-${item.id}`} maxTilt={2.5}>
-                <div
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-[12px] glass-card"
-                  style={{
-                    boxShadow: "var(--glass-shadow)",
-                  }}
-                >
-                  <div className="flex-1 min-w-0 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor: "var(--accent-soft)",
-                          color: "var(--accent-primary)",
-                        }}
-                      >
-                        {ENTITY_LABELS[item.entity]}
-                      </span>
-                      <span
-                        className="text-[14px] font-semibold truncate"
-                        style={{ color: "var(--text-primary)" }}
-                      >
-                        {item.title}
-                      </span>
-                    </div>
+            const slotClass = isBusy
+              ? reduced
+                ? "shatter-slot-reduced overflow-hidden"
+                : "shatter-slot overflow-hidden"
+              : "";
 
-                    <div className="flex flex-col gap-1">
-                      <div
-                        className="flex items-center justify-between gap-2 text-[11px] font-mono-num"
-                        style={{ color: "var(--text-muted)" }}
-                      >
-                        <span className="truncate">{item.subtitle}</span>
-                        <span style={{ color: barColor }}>
-                          Còn {item.daysRemaining} / {TRASH_RETENTION_DAYS} ngày
+            return (
+              <div
+                key={itemKey}
+                data-shatter-slot={itemKey}
+                className={`${slotClass} ${isCollapsing ? "pb-0" : "pb-3"}`}
+                style={
+                  isBusy && lockedHeight !== null
+                    ? { height: isCollapsing ? 0 : lockedHeight }
+                    : undefined
+                }
+              >
+                <PaperTiltCard maxTilt={2.5} disabled={isBusy}>
+                  <div
+                    className={[
+                      "flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-[12px] glass-card",
+                      isImpacting ? "shatter-card-impact" : "",
+                      isHidden && !reduced ? "opacity-0 invisible pointer-events-none" : "",
+                      isHidden && reduced
+                        ? "opacity-0 transition-opacity duration-200 pointer-events-none"
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    style={{
+                      boxShadow: "var(--glass-shadow)",
+                    }}
+                  >
+                    <div className="flex-1 min-w-0 flex flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                          style={{
+                            backgroundColor: "var(--accent-soft)",
+                            color: "var(--accent-primary)",
+                          }}
+                        >
+                          {ENTITY_LABELS[item.entity]}
+                        </span>
+                        <span
+                          className="text-[14px] font-semibold truncate"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          {item.title}
                         </span>
                       </div>
-                      <div
-                        className="w-full h-1.5 rounded-full overflow-hidden"
-                        style={{ backgroundColor: "var(--bg-elevated)" }}
-                      >
+
+                      <div className="flex flex-col gap-1">
                         <div
-                          className="h-full rounded-full"
-                          style={{ width: `${pct}%`, backgroundColor: barColor }}
-                        />
+                          className="flex items-center justify-between gap-2 text-[11px] font-mono-num"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          <span className="truncate">{item.subtitle}</span>
+                          <span style={{ color: barColor }}>
+                            Còn {item.daysRemaining} / {TRASH_RETENTION_DAYS} ngày
+                          </span>
+                        </div>
+                        <div
+                          className="w-full h-1.5 rounded-full overflow-hidden"
+                          style={{ backgroundColor: "var(--bg-elevated)" }}
+                        >
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${pct}%`, backgroundColor: barColor }}
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={(event) => {
-                        const card = event.currentTarget.closest(".glass-card");
-                        triggerFlyRestore(
-                          card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect(),
-                          item.targetSubjectId,
-                        );
-                        void restoreEntity(item.entity, item.id);
-                      }}
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
-                      Khôi phục
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      onClick={(event) => {
-                        const card = event.currentTarget.closest(".glass-card");
-                        const rect = card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect();
-                        triggerPaperShred(rect);
-                        void purgeEntityPermanently(item.entity, item.id);
-                      }}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                      Xóa vĩnh viễn
-                    </Button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={isBusy}
+                        onClick={(event) => {
+                          const card = event.currentTarget.closest(".glass-card");
+                          triggerFlyRestore(
+                            card?.getBoundingClientRect() ?? event.currentTarget.getBoundingClientRect(),
+                            item.targetSubjectId,
+                          );
+                          void restoreEntity(item.entity, item.id);
+                        }}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        Khôi phục
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={isBusy}
+                        className={isImpacting ? "shatter-btn-flash" : ""}
+                        onClick={(event) => {
+                          const cardEl = event.currentTarget.closest<HTMLElement>(".glass-card");
+                          const slotEl = event.currentTarget.closest<HTMLElement>("[data-shatter-slot]");
+                          triggerShatter({
+                            id: itemKey,
+                            cardEl,
+                            slotEl,
+                            theme,
+                            onComplete: () => {
+                              void purgeEntityPermanently(item.entity, item.id);
+                            },
+                          });
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        Xóa vĩnh viễn
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </PaperTiltCard>
+                </PaperTiltCard>
+              </div>
             );
           })}
         </div>

@@ -432,25 +432,52 @@
   animation: motion-subject-pulse 540ms var(--ease-paper-out) both;
 }
 
-@keyframes motion-shred-strip {
+/* Low-Poly Shatter & Stardust Disintegration (Phase 1 & Phase 4) */
+@keyframes shatter-micro-shake {
   0% {
-    opacity: 0.98;
-    transform: perspective(400px) translate(0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);
+    transform: scale(0.985) translate3d(0, 0, 0);
+  }
+  25% {
+    transform: scale(0.985) translate3d(-1.8px, 1px, 0);
+  }
+  50% {
+    transform: scale(0.985) translate3d(1.8px, -1px, 0);
+  }
+  75% {
+    transform: scale(0.985) translate3d(-1.4px, -0.8px, 0);
   }
   100% {
-    opacity: 0;
-    transform:
-      perspective(400px)
-      translate(var(--shred-tx), var(--shred-ty))
-      rotateX(var(--shred-rx))
-      rotateY(var(--shred-ry))
-      rotateZ(var(--shred-rz))
-      scale(0.45);
+    transform: scale(0.985) translate3d(0, 0, 0);
   }
 }
 
-.motion-shred-strip {
-  animation: motion-shred-strip 1050ms cubic-bezier(0.18, 0.78, 0.3, 1) forwards;
+.shatter-card-impact {
+  border-color: rgba(255, 95, 126, 0.7) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 95, 126, 0.45),
+    0 0 22px rgba(255, 95, 126, 0.28) !important;
+  animation: shatter-micro-shake 80ms linear 1 forwards;
+}
+
+.shatter-btn-flash {
+  box-shadow:
+    0 0 18px rgba(255, 95, 126, 0.75),
+    0 0 6px rgba(255, 255, 255, 0.55) !important;
+  filter: brightness(1.16);
+}
+
+.shatter-slot {
+  transition:
+    height 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shatter-slot-reduced {
+  transition:
+    height 200ms ease-out,
+    padding-bottom 200ms ease-out,
+    margin-bottom 200ms ease-out;
 }
 
 /* Animated Micro-Icons */
@@ -598,5 +625,9 @@
   .group:hover .icon-sun-moon,
   .group:hover .icon-bounce {
     transform: none !important;
+  }
+
+  .shatter-card-impact {
+    animation: none !important;
   }
 }

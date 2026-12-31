@@ -10,25 +10,7 @@ interface FlyingPaperFx {
   rot: number;
 }
 
-interface ShredPieceFx {
-  id: number;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  tx: number;
-  ty: number;
-  rotX: number;
-  rotY: number;
-  rotZ: number;
-  clip: string;
-  color: string;
-  delay: number;
-}
-
-type FxListener =
-  | { type: "fly"; payload: Omit<FlyingPaperFx, "id"> }
-  | { type: "shred"; pieces: ShredPieceFx[] };
+type FxListener = { type: "fly"; payload: Omit<FlyingPaperFx, "id"> };
 
 const listeners = new Set<(event: FxListener) => void>();
 let fxSeq = 1;
@@ -117,89 +99,16 @@ export function triggerFlyRestore(
   pulseElement(targetEl, "motion-subject-pulse", 780, 560);
 }
 
-const SHRED_CLIPS = [
-  "polygon(0 8%, 92% 0, 100% 88%, 12% 100%)",
-  "polygon(12% 0, 100% 16%, 84% 100%, 0 82%)",
-  "polygon(0 20%, 86% 0, 100% 78%, 18% 100%)",
-  "polygon(6% 0, 96% 12%, 82% 96%, 0 84%)",
-  "polygon(16% 0, 100% 6%, 90% 92%, 0 100%)",
-  "polygon(0 4%, 78% 14%, 100% 96%, 8% 88%)",
-];
-
-export function triggerPaperShred(sourceRect: DOMRect) {
-  if (isMotionDisabled()) return;
-  const pieces: ShredPieceFx[] = [];
-  const palette = ["#F8FAFC", "#E0F2FE", "#BAE6FD", "#FFEDD5", "#FECDD3", "#FEF9C3"];
-
-  // Layer 1: 18 small jagged paper scraps
-  for (let i = 0; i < 18; i += 1) {
-    const dir = i % 2 === 0 ? -1 : 1;
-    const w = 10 + Math.random() * 12;
-    const h = 8 + Math.random() * 11;
-    const rx = sourceRect.left + Math.random() * Math.max(12, sourceRect.width - w);
-    const ry = sourceRect.top + Math.random() * Math.max(12, sourceRect.height - h);
-
-    pieces.push({
-      id: fxSeq++,
-      x: rx,
-      y: ry,
-      w,
-      h,
-      tx: dir * (38 + Math.random() * 140),
-      ty: 64 + Math.random() * 165,
-      rotX: dir * (120 + Math.random() * 240),
-      rotY: -dir * (100 + Math.random() * 220),
-      rotZ: dir * (60 + Math.random() * 240),
-      clip: SHRED_CLIPS[i % SHRED_CLIPS.length] ?? SHRED_CLIPS[0]!,
-      color: palette[i % palette.length] ?? "#FFFFFF",
-      delay: Math.random() * 75,
-    });
-  }
-
-  // Layer 2: 12 ultra-fine paper dust/confetti specks
-  for (let i = 0; i < 12; i += 1) {
-    const dir = i % 2 === 0 ? 1 : -1;
-    const size = 4 + Math.random() * 4;
-    pieces.push({
-      id: fxSeq++,
-      x: sourceRect.left + Math.random() * Math.max(12, sourceRect.width),
-      y: sourceRect.top + Math.random() * Math.max(12, sourceRect.height),
-      w: size,
-      h: size,
-      tx: dir * (28 + Math.random() * 175),
-      ty: 45 + Math.random() * 195,
-      rotX: dir * (160 + Math.random() * 260),
-      rotY: dir * (140 + Math.random() * 240),
-      rotZ: -dir * (90 + Math.random() * 220),
-      clip: "polygon(20% 0, 100% 30%, 80% 100%, 0 70%)",
-      color: palette[(i + 2) % palette.length] ?? "#FFFFFF",
-      delay: 25 + Math.random() * 90,
-    });
-  }
-
-  const event: FxListener = { type: "shred", pieces };
-  for (const fn of listeners) fn(event);
-}
-
 export function OrigamiFxOverlay() {
   const [flyers, setFlyers] = useState<FlyingPaperFx[]>([]);
-  const [shreds, setShreds] = useState<ShredPieceFx[]>([]);
 
   useEffect(() => {
     const handler = (event: FxListener) => {
-      if (event.type === "fly") {
-        const id = fxSeq++;
-        setFlyers((prev) => [...prev, { ...event.payload, id }]);
-        window.setTimeout(() => {
-          setFlyers((prev) => prev.filter((item) => item.id !== id));
-        }, 940);
-      } else {
-        const ids = new Set(event.pieces.map((p) => p.id));
-        setShreds((prev) => [...prev, ...event.pieces]);
-        window.setTimeout(() => {
-          setShreds((prev) => prev.filter((item) => !ids.has(item.id)));
-        }, 1220);
-      }
+      const id = fxSeq++;
+      setFlyers((prev) => [...prev, { ...event.payload, id }]);
+      window.setTimeout(() => {
+        setFlyers((prev) => prev.filter((item) => item.id !== id));
+      }, 940);
     };
     listeners.add(handler);
     return () => {
@@ -207,7 +116,7 @@ export function OrigamiFxOverlay() {
     };
   }, []);
 
-  if (flyers.length === 0 && shreds.length === 0) return null;
+  if (flyers.length === 0) return null;
 
   return (
     <div
@@ -246,30 +155,6 @@ export function OrigamiFxOverlay() {
             }}
           />
         </div>
-      ))}
-
-      {shreds.map((p) => (
-        <div
-          key={p.id}
-          className="fixed motion-shred-strip"
-          style={
-            {
-              left: p.x,
-              top: p.y,
-              width: p.w,
-              height: p.h,
-              backgroundColor: p.color,
-              clipPath: p.clip,
-              boxShadow: "0 2px 6px rgba(15, 23, 42, 0.2)",
-              "--shred-tx": `${p.tx}px`,
-              "--shred-ty": `${p.ty}px`,
-              "--shred-rx": `${p.rotX}deg`,
-              "--shred-ry": `${p.rotY}deg`,
-              "--shred-rz": `${p.rotZ}deg`,
-              animationDelay: `${p.delay}ms`,
-            } as CSSProperties
-          }
-        />
       ))}
     </div>
   );

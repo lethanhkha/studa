@@ -66,6 +66,7 @@ import { runSyncCycle } from "../../lib/sync/sync-engine";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
 import { OrigamiFxOverlay, triggerFlyToTrash } from "../../features/skyward/OrigamiFxOverlay";
+import { LowPolyShatterOverlay } from "../../features/skyward/LowPolyShatterOverlay";
 import { SkywardSceneLoader } from "../../features/skyward/SkywardSceneLoader";
 import { AnimatedTrashIcon } from "../ui/AnimatedIcons";
 import { Button } from "../ui/Button";
@@ -1262,6 +1263,7 @@ export function AppShell({
 
       <OrigamiCelebration />
       <OrigamiFxOverlay />
+      <LowPolyShatterOverlay />
     </div>
   );
 }
