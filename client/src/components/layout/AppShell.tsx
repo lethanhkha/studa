@@ -63,6 +63,7 @@ import {
 } from "../../lib/repositories/hierarchy-repo";
 import { createNote } from "../../lib/repositories/note-repo";
 import { runSyncCycle } from "../../lib/sync/sync-engine";
+import { subscribeRealtimeSync } from "../../lib/sync/realtime-sync";
 import { getGreetingForKha } from "../../lib/theme/skyward-helpers";
 import { OrigamiCelebration } from "../../features/skyward/OrigamiCelebration";
 import {
@@ -126,6 +127,8 @@ export function AppShell({
   const [remoteSyncStatus, setRemoteSyncStatus] = useState<SyncStatus>("synced");
   const pendingSemesterIdRef = useRef<string | null>(null);
   const syncInFlightRef = useRef(false);
+  const syncQueuedRef = useRef(false);
+  const lastSilentSyncAtRef = useRef(0);
   const [availableUpdate, setAvailableUpdate] = useState<UpdateCheckResult | null>(null);
   const [updateDismissed, setUpdateDismissed] = useState(false);
   const lastUpdateCheckRef = useRef<number>(0);
@@ -266,15 +269,24 @@ export function AppShell({
         ? "offline"
         : remoteSyncStatus;
 
-  async function triggerSync() {
-    if (syncInFlightRef.current) return;
+  async function triggerSync(options?: { silent?: boolean }) {
+    if (syncInFlightRef.current) {
+      syncQueuedRef.current = true;
+      return;
+    }
     syncInFlightRef.current = true;
-    setRemoteSyncStatus("syncing");
+    if (!options?.silent) {
+      setRemoteSyncStatus("syncing");
+    }
     try {
       const result = await runSyncCycle();
       setRemoteSyncStatus(result.status);
     } finally {
       syncInFlightRef.current = false;
+      if (syncQueuedRef.current) {
+        syncQueuedRef.current = false;
+        void triggerSync({ silent: true });
+      }
     }
   }
 
@@ -286,6 +298,49 @@ export function AppShell({
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
   }, []);
+
+  const isAuthRequired = remoteSyncStatus === "auth_required";
+
+  useEffect(() => {
+    if (isAuthRequired) return;
+
+    const requestSilentSync = () => {
+      const now = Date.now();
+      if (now - lastSilentSyncAtRef.current < 2500) return;
+      lastSilentSyncAtRef.current = now;
+      void triggerSync({ silent: true });
+    };
+
+    const unsubscribe = subscribeRealtimeSync({
+      onSyncEvent: () => void triggerSync({ silent: true }),
+      onAuthRequired: () => setRemoteSyncStatus("auth_required"),
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        requestSilentSync();
+      }
+    };
+    const handleFocus = () => {
+      requestSilentSync();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        void triggerSync({ silent: true });
+      }
+    }, 30_000);
+
+    return () => {
+      unsubscribe();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [isAuthRequired]);
 
   useEffect(() => {
     if (!isNativeAndroid()) return;
@@ -325,7 +380,7 @@ export function AppShell({
 
     const timer = window.setTimeout(() => {
       void triggerSync();
-    }, 2500);
+    }, 800);
     return () => window.clearTimeout(timer);
   }, [pendingOutboxCount, remoteSyncStatus]);
 
