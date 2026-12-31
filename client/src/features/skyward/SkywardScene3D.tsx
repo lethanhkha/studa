@@ -440,7 +440,7 @@ export default function SkywardScene3D({
       balloon.rotation.y = Math.sin(t * 0.35) * 0.18;
 
       const isPortrait = currentAspect < 0.85;
-      const rxScale = Math.max(0.36, Math.min(1, currentAspect * 0.82));
+      const rxScale = isPortrait ? Math.max(0.42, currentAspect * 0.85) : 1;
 
       planes.forEach(({ mesh, cfg }, idx) => {
         const a = t * cfg.speed + cfg.phase;
@@ -459,14 +459,15 @@ export default function SkywardScene3D({
         dirVec.subVectors(nextPos, mesh.position);
         const horiz = Math.hypot(dirVec.x, dirVec.z);
         if (horiz > 1e-4) {
-          const minDy = -0.14 * horiz;
+          const minDy = -0.10 * horiz;
           const maxDy = 0.28 * horiz;
           dirVec.y = Math.max(minDy, Math.min(maxDy, dirVec.y));
         }
         lookTarget.copy(mesh.position).add(dirVec);
         world.localToWorld(lookTarget);
         mesh.lookAt(lookTarget);
-        mesh.rotateZ(Math.cos(a * 0.85 + cfg.phase * 1.6) * 0.18);
+        const bankAngle = -Math.sin(a) * 0.5 + Math.cos(a * 0.85 + cfg.phase) * 0.12;
+        mesh.rotateZ(bankAngle);
       });
 
       for (const c of clouds) {
