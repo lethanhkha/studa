@@ -22,7 +22,7 @@ export interface SyncOutboxItem {
     | "attachments"
     | "reminders";
   entityId: string;
-  operation: "upsert" | "delete";
+  operation: "upsert" | "delete" | "purge";
   payload: Record<string, unknown>;
   baseVersion: number;
   retries: number;

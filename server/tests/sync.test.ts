@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import argon2 from "argon2";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import type { SyncPullResponse, SyncPushResponse } from "@studa/shared";
+import { PURGED_SENTINEL_ISO, type SyncPullResponse, type SyncPushResponse } from "@studa/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import type { AppConfig } from "../src/config/env.js";
@@ -344,5 +344,81 @@ describe("S6 Delta Sync & Conflict Copy — TC-13 & TC-14", () => {
     const body = (await pull.json()) as SyncPullResponse;
     const pulledNote = body.records.notes.find((n) => n.id === noteId);
     expect(pulledNote?.isArchived).toBe(true);
+  });
+
+  it("purges a note with sentinel timestamp, scrubs content, and pulls the tombstone", async () => {
+    const semId = crypto.randomUUID();
+    const subId = crypto.randomUUID();
+    const noteId = crypto.randomUUID();
+    const now = "2026-12-29T09:00:00.000Z";
+
+    const seed = await app.request("/api/v1/sync/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearerToken}` },
+      body: JSON.stringify({
+        changes: [
+          {
+            entity: "semesters",
+            entityId: semId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: { id: semId, name: "HK Purge", isCurrent: true, version: 1, createdAt: now, updatedAt: now },
+          },
+          {
+            entity: "subjects",
+            entityId: subId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: { id: subId, semesterId: semId, name: "Môn Purge", version: 1, createdAt: now, updatedAt: now },
+          },
+          {
+            entity: "notes",
+            entityId: noteId,
+            operation: "upsert",
+            baseVersion: 0,
+            payload: {
+              id: noteId,
+              subjectId: subId,
+              title: "Bí mật",
+              contentJson: { type: "doc", content: [{ type: "paragraph" }] },
+              contentText: "Nội dung nhạy cảm",
+              version: 1,
+              createdAt: now,
+              updatedAt: now,
+            },
+          },
+        ],
+      }),
+    });
+    expect(seed.status).toBe(200);
+
+    const purge = await app.request("/api/v1/sync/push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearerToken}` },
+      body: JSON.stringify({
+        changes: [
+          {
+            entity: "notes",
+            entityId: noteId,
+            operation: "purge",
+            baseVersion: 1,
+            payload: { id: noteId, deletedAt: PURGED_SENTINEL_ISO, updatedAt: now },
+          },
+        ],
+      }),
+    });
+    expect(purge.status).toBe(200);
+    expect(((await purge.json()) as SyncPushResponse).appliedCount).toBe(1);
+
+    const pull = await app.request("/api/v1/sync/pull?limit=200", {
+      headers: { Authorization: `Bearer ${bearerToken}` },
+    });
+    expect(pull.status).toBe(200);
+    const body = (await pull.json()) as SyncPullResponse;
+    const purged = body.records.notes.find((n) => n.id === noteId);
+    expect(purged?.deletedAt).toBe(PURGED_SENTINEL_ISO);
+    expect(purged?.title).toBe("");
+    expect(purged?.contentText).toBe("");
+    expect(purged?.contentJson).toEqual({ type: "doc", content: [] });
   });
 });

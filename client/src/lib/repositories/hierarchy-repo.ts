@@ -1,4 +1,6 @@
 import {
+  isPurgedTimestamp,
+  PURGED_SENTINEL_ISO,
   TRASH_RETENTION_DAYS,
   type Chapter,
   type CreateChapterInput,
@@ -580,10 +582,18 @@ export async function softDeleteChapterCascade(chapterId: string): Promise<void>
 
 export async function listTrashItems(): Promise<TrashItem[]> {
   const [semesters, subjects, chapters, notes] = await Promise.all([
-    studaDb.semesters.filter((s) => s.deletedAt !== null).toArray(),
-    studaDb.subjects.filter((s) => s.deletedAt !== null).toArray(),
-    studaDb.chapters.filter((c) => c.deletedAt !== null).toArray(),
-    studaDb.notes.filter((n) => n.deletedAt !== null).toArray(),
+    studaDb.semesters
+      .filter((s) => s.deletedAt !== null && !isPurgedTimestamp(s.deletedAt))
+      .toArray(),
+    studaDb.subjects
+      .filter((s) => s.deletedAt !== null && !isPurgedTimestamp(s.deletedAt))
+      .toArray(),
+    studaDb.chapters
+      .filter((c) => c.deletedAt !== null && !isPurgedTimestamp(c.deletedAt))
+      .toArray(),
+    studaDb.notes
+      .filter((n) => n.deletedAt !== null && !isPurgedTimestamp(n.deletedAt))
+      .toArray(),
   ]);
 
   const deletedSemesterIds = new Set(semesters.map((s) => s.id));
@@ -782,10 +792,29 @@ export async function purgeEntityPermanently(
   entity: TrashEntityType,
   id: string,
 ): Promise<void> {
+  const ts = nowIso();
   await studaDb.transaction(
     "rw",
-    [studaDb.semesters, studaDb.subjects, studaDb.chapters, studaDb.notes],
+    [studaDb.semesters, studaDb.subjects, studaDb.chapters, studaDb.notes, studaDb.syncOutbox],
     async () => {
+      const rootRow =
+        entity === "semesters"
+          ? await studaDb.semesters.get(id)
+          : entity === "subjects"
+            ? await studaDb.subjects.get(id)
+            : entity === "chapters"
+              ? await studaDb.chapters.get(id)
+              : await studaDb.notes.get(id);
+
+      await enqueue(
+        entity,
+        id,
+        "purge",
+        { id, deletedAt: PURGED_SENTINEL_ISO, updatedAt: ts },
+        rootRow?.version ?? 0,
+        ts,
+      );
+
       if (entity === "semesters") {
         const subjects = await studaDb.subjects.where("semesterId").equals(id).toArray();
         const subjectIds = subjects.map((s) => s.id);
@@ -811,4 +840,12 @@ export async function purgeEntityPermanently(
       await studaDb.notes.delete(id);
     },
   );
+}
+
+export async function purgeAllTrashPermanently(): Promise<number> {
+  const items = await listTrashItems();
+  for (const item of items) {
+    await purgeEntityPermanently(item.entity, item.id);
+  }
+  return items.length;
 }

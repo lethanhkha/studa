@@ -10,6 +10,11 @@ export const ALLOWED_IMAGE_MIMES = [
 export const ALLOWED_PDF_MIMES = ["application/pdf"] as const;
 
 export const TRASH_RETENTION_DAYS = 30;
+export const PURGED_SENTINEL_ISO = "1970-01-01T00:00:00.000Z";
+
+export function isPurgedTimestamp(deletedAt: string | null | undefined): boolean {
+  return Boolean(deletedAt && deletedAt.startsWith("1970-01-01"));
+}
 
 export const SUBJECT_COLORS = {
   cobalt: "#2557A7",

@@ -1,9 +1,13 @@
 import "fake-indexeddb/auto";
-import type { SyncPullResponse, SyncPushResponse } from "@studa/shared";
+import { PURGED_SENTINEL_ISO, type SyncPullResponse, type SyncPushResponse } from "@studa/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "../src/lib/api/client";
 import { studaDb } from "../src/lib/db/studa-db";
-import { createSemester, createSubject } from "../src/lib/repositories/hierarchy-repo";
+import {
+  createSemester,
+  createSubject,
+  purgeEntityPermanently,
+} from "../src/lib/repositories/hierarchy-repo";
 import { createNote } from "../src/lib/repositories/note-repo";
 import { runSyncCycle } from "../src/lib/sync/sync-engine";
 
@@ -125,5 +129,82 @@ describe("S6 Client Sync Engine — TC-13 & TC-15", () => {
     expect(recoveredResult.status).toBe("synced");
     expect(recoveredResult.pushedCount).toBe(initialOutboxCount);
     expect(await studaDb.syncOutbox.count()).toBe(0);
+  });
+
+  it("enqueues a purge op and deletes local notes pulled with the purged sentinel", async () => {
+    const sem = await createSemester({ name: "HK Purge" });
+    const sub = await createSubject({ semesterId: sem.id, name: "Môn Purge" });
+    const note = await createNote({ subjectId: sub.id, title: "Ghi chú xóa vĩnh viễn" });
+
+    await studaDb.syncOutbox.clear();
+    await purgeEntityPermanently("notes", note.id);
+
+    const outbox = await studaDb.syncOutbox.toArray();
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]?.operation).toBe("purge");
+    expect(outbox[0]?.entity).toBe("notes");
+    expect(outbox[0]?.entityId).toBe(note.id);
+    expect(outbox[0]?.payload).toMatchObject({ deletedAt: PURGED_SENTINEL_ISO });
+    expect(await studaDb.notes.get(note.id)).toBeUndefined();
+
+    const localNoteId = crypto.randomUUID();
+    await studaDb.notes.put({
+      id: localNoteId,
+      subjectId: sub.id,
+      chapterId: null,
+      title: "Sẽ bị xóa khi pull",
+      contentJson: { type: "doc", content: [] },
+      contentText: "x",
+      isPinned: false,
+      isArchived: false,
+      isConflictCopy: false,
+      conflictSourceId: null,
+      version: 1,
+      createdAt: "2026-12-29T09:00:00.000Z",
+      updatedAt: "2026-12-29T09:00:00.000Z",
+      deletedAt: null,
+    });
+
+    const mockFetcher = vi.fn(async (path: string) => {
+      if (path.startsWith("/api/v1/sync/push")) {
+        return {
+          appliedCount: 1,
+          conflicts: [],
+          serverTime: "2026-12-29T10:00:00.000Z",
+        } satisfies SyncPushResponse;
+      }
+      return {
+        ...emptyPull(),
+        records: {
+          ...emptyPull().records,
+          notes: [
+            {
+              id: localNoteId,
+              subjectId: sub.id,
+              chapterId: null,
+              title: "",
+              contentJson: { type: "doc", content: [] },
+              contentText: "",
+              isPinned: false,
+              isArchived: false,
+              isConflictCopy: false,
+              conflictSourceId: null,
+              version: 2,
+              createdAt: "2026-12-29T09:00:00.000Z",
+              updatedAt: "2026-12-29T10:00:00.000Z",
+              deletedAt: PURGED_SENTINEL_ISO,
+            },
+          ],
+        },
+      } satisfies SyncPullResponse;
+    });
+
+    const result = await runSyncCycle({
+      fetcher: mockFetcher as unknown as typeof import("../src/lib/api/client").apiFetch,
+      isOnline: true,
+    });
+
+    expect(result.status).toBe("synced");
+    expect(await studaDb.notes.get(localNoteId)).toBeUndefined();
   });
 });

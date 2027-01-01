@@ -1,6 +1,21 @@
-import type { SyncPullResponse, SyncPushResponse, SyncStatus } from "@studa/shared";
+import { isPurgedTimestamp, type SyncPullResponse, type SyncPushResponse, type SyncStatus } from "@studa/shared";
 import { ApiClientError, apiFetch } from "../api/client";
 import { studaDb } from "../db/studa-db";
+
+function splitPurged<T extends { id: string; deletedAt: string | null }>(
+  rows: T[],
+): { toPut: T[]; toDeleteIds: string[] } {
+  const toPut: T[] = [];
+  const toDeleteIds: string[] = [];
+  for (const row of rows) {
+    if (isPurgedTimestamp(row.deletedAt)) {
+      toDeleteIds.push(row.id);
+    } else {
+      toPut.push(row);
+    }
+  }
+  return { toPut, toDeleteIds };
+}
 
 export interface SyncCycleResult {
   status: SyncStatus;
@@ -108,14 +123,35 @@ export async function runSyncCycle(options: RunSyncOptions = {}): Promise<SyncCy
         studaDb.appMeta,
       ],
       async () => {
-        if (records.semesters.length > 0) await studaDb.semesters.bulkPut(records.semesters);
-        if (records.subjects.length > 0) await studaDb.subjects.bulkPut(records.subjects);
-        if (records.chapters.length > 0) await studaDb.chapters.bulkPut(records.chapters);
-        if (records.notes.length > 0) await studaDb.notes.bulkPut(records.notes);
-        if (records.tags.length > 0) await studaDb.tags.bulkPut(records.tags);
+        const semesters = splitPurged(records.semesters);
+        if (semesters.toPut.length > 0) await studaDb.semesters.bulkPut(semesters.toPut);
+        if (semesters.toDeleteIds.length > 0) await studaDb.semesters.bulkDelete(semesters.toDeleteIds);
+
+        const subjects = splitPurged(records.subjects);
+        if (subjects.toPut.length > 0) await studaDb.subjects.bulkPut(subjects.toPut);
+        if (subjects.toDeleteIds.length > 0) await studaDb.subjects.bulkDelete(subjects.toDeleteIds);
+
+        const chapters = splitPurged(records.chapters);
+        if (chapters.toPut.length > 0) await studaDb.chapters.bulkPut(chapters.toPut);
+        if (chapters.toDeleteIds.length > 0) await studaDb.chapters.bulkDelete(chapters.toDeleteIds);
+
+        const notes = splitPurged(records.notes);
+        if (notes.toPut.length > 0) await studaDb.notes.bulkPut(notes.toPut);
+        if (notes.toDeleteIds.length > 0) await studaDb.notes.bulkDelete(notes.toDeleteIds);
+
+        const tags = splitPurged(records.tags);
+        if (tags.toPut.length > 0) await studaDb.tags.bulkPut(tags.toPut);
+        if (tags.toDeleteIds.length > 0) await studaDb.tags.bulkDelete(tags.toDeleteIds);
+
         if (records.noteTags.length > 0) await studaDb.noteTags.bulkPut(records.noteTags);
-        if (records.attachments.length > 0) await studaDb.attachments.bulkPut(records.attachments);
-        if (records.reminders.length > 0) await studaDb.reminders.bulkPut(records.reminders);
+
+        const attachments = splitPurged(records.attachments);
+        if (attachments.toPut.length > 0) await studaDb.attachments.bulkPut(attachments.toPut);
+        if (attachments.toDeleteIds.length > 0) await studaDb.attachments.bulkDelete(attachments.toDeleteIds);
+
+        const reminders = splitPurged(records.reminders);
+        if (reminders.toPut.length > 0) await studaDb.reminders.bulkPut(reminders.toPut);
+        if (reminders.toDeleteIds.length > 0) await studaDb.reminders.bulkDelete(reminders.toDeleteIds);
         if (pullBody.nextCursor) {
           await studaDb.appMeta.put({ key: CURSOR_KEY, value: pullBody.nextCursor });
         }

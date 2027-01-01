@@ -1,9 +1,12 @@
 import { TRASH_RETENTION_DAYS } from "@studa/shared";
 import { RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
 import {
+  purgeAllTrashPermanently,
   purgeEntityPermanently,
   restoreEntity,
   type TrashItem,
@@ -32,6 +35,8 @@ export function TrashView({
   focusMode = false,
 }: TrashViewProps) {
   const surfaceBg = "var(--glass-panel-bg)";
+  const [confirmEmptyOpen, setConfirmEmptyOpen] = useState(false);
+  const [emptying, setEmptying] = useState(false);
   const { getPhase, getSlotHeight, isReducedCollapse, triggerShatter } =
     useLowPolyShatter();
 
@@ -64,17 +69,61 @@ export function TrashView({
           </p>
         </div>
 
-        <span
-          className="px-3 py-1 rounded-full text-[12px] font-mono-num font-semibold"
-          style={{
-            backgroundColor: "var(--bg-elevated)",
-            color: "var(--text-secondary)",
-            border: "1px solid var(--border-subtle)",
-          }}
-        >
-          {items ? `${items.length} mục` : "Đang tải..."}
-        </span>
+        <div className="flex items-center gap-2">
+          <span
+            className="px-3 py-1 rounded-full text-[12px] font-mono-num font-semibold"
+            style={{
+              backgroundColor: "var(--bg-elevated)",
+              color: "var(--text-secondary)",
+              border: "1px solid var(--border-subtle)",
+            }}
+          >
+            {items ? `${items.length} mục` : "Đang tải..."}
+          </span>
+          {(items?.length ?? 0) > 0 && (
+            <Button size="sm" variant="danger" onClick={() => setConfirmEmptyOpen(true)}>
+              Dọn sạch thùng rác
+            </Button>
+          )}
+        </div>
       </section>
+
+      <Modal
+        open={confirmEmptyOpen}
+        title="Dọn sạch thùng rác?"
+        onClose={() => {
+          if (!emptying) setConfirmEmptyOpen(false);
+        }}
+      >
+        <p className="text-[13px] mb-4" style={{ color: "var(--text-secondary)" }}>
+          Xóa vĩnh viễn toàn bộ {items?.length ?? 0} mục trong Thùng rác? Thao tác này sẽ đồng bộ
+          xóa trên mọi thiết bị và không thể hoàn tác.
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            variant="secondary"
+            disabled={emptying}
+            onClick={() => setConfirmEmptyOpen(false)}
+          >
+            Hủy
+          </Button>
+          <Button
+            variant="danger"
+            disabled={emptying}
+            onClick={async () => {
+              setEmptying(true);
+              try {
+                await purgeAllTrashPermanently();
+                setConfirmEmptyOpen(false);
+              } finally {
+                setEmptying(false);
+              }
+            }}
+          >
+            Xóa tất cả
+          </Button>
+        </div>
+      </Modal>
 
       {items === undefined ? (
         <div className="flex flex-col gap-3">

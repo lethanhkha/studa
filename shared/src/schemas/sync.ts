@@ -26,7 +26,7 @@ export type SyncEntityName = (typeof SYNC_ENTITY_NAMES)[number];
 export const syncChangeSchema = z.object({
   entity: z.enum(SYNC_ENTITY_NAMES),
   entityId: z.string().min(1),
-  operation: z.enum(["upsert", "delete"]),
+  operation: z.enum(["upsert", "delete", "purge"]),
   baseVersion: z.number().int().min(0),
   payload: z.record(z.unknown()),
 });

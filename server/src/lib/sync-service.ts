@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { asc, eq, gt } from "drizzle-orm";
+import { asc, eq, gt, inArray } from "drizzle-orm";
+import { PURGED_SENTINEL_ISO } from "@studa/shared";
 import type {
   Attachment,
   Chapter,
@@ -92,6 +93,7 @@ export async function applySyncPush(
     (a, b) => ENTITY_ORDER[a.entity] - ENTITY_ORDER[b.entity],
   );
   const serverNow = new Date();
+  const purgedDate = new Date(PURGED_SENTINEL_ISO);
   const conflicts: SyncConflictRecord[] = [];
   let appliedCount = 0;
 
@@ -101,6 +103,116 @@ export async function applySyncPush(
       change.operation === "delete"
         ? toDate(p.deletedAt, serverNow)
         : toNullableDate(p.deletedAt);
+
+    if (change.operation === "purge") {
+      if (change.entity === "semesters") {
+        const id = String(p.id ?? change.entityId);
+        const existing = (await db.select().from(semesters).where(eq(semesters.id, id)).limit(1))[0];
+        if (existing) {
+          await db
+            .update(semesters)
+            .set({ deletedAt: purgedDate, updatedAt: serverNow, version: existing.version + 1 })
+            .where(eq(semesters.id, id));
+          const subjectRows = await db
+            .select({ id: subjects.id })
+            .from(subjects)
+            .where(eq(subjects.semesterId, id));
+          const subjectIds = subjectRows.map((s) => s.id);
+          if (subjectIds.length > 0) {
+            await db
+              .update(subjects)
+              .set({ deletedAt: purgedDate, updatedAt: serverNow })
+              .where(inArray(subjects.id, subjectIds));
+            await db
+              .update(chapters)
+              .set({ deletedAt: purgedDate, updatedAt: serverNow })
+              .where(inArray(chapters.subjectId, subjectIds));
+            await db
+              .update(notes)
+              .set({
+                title: "",
+                contentText: "",
+                contentJson: { type: "doc", content: [] },
+                deletedAt: purgedDate,
+                updatedAt: serverNow,
+              })
+              .where(inArray(notes.subjectId, subjectIds));
+          }
+        }
+        appliedCount += 1;
+        continue;
+      }
+
+      if (change.entity === "subjects") {
+        const id = String(p.id ?? change.entityId);
+        const existing = (await db.select().from(subjects).where(eq(subjects.id, id)).limit(1))[0];
+        if (existing) {
+          await db
+            .update(subjects)
+            .set({ deletedAt: purgedDate, updatedAt: serverNow, version: existing.version + 1 })
+            .where(eq(subjects.id, id));
+          await db
+            .update(chapters)
+            .set({ deletedAt: purgedDate, updatedAt: serverNow })
+            .where(eq(chapters.subjectId, id));
+          await db
+            .update(notes)
+            .set({
+              title: "",
+              contentText: "",
+              contentJson: { type: "doc", content: [] },
+              deletedAt: purgedDate,
+              updatedAt: serverNow,
+            })
+            .where(eq(notes.subjectId, id));
+        }
+        appliedCount += 1;
+        continue;
+      }
+
+      if (change.entity === "chapters") {
+        const id = String(p.id ?? change.entityId);
+        const existing = (await db.select().from(chapters).where(eq(chapters.id, id)).limit(1))[0];
+        if (existing) {
+          await db
+            .update(chapters)
+            .set({ deletedAt: purgedDate, updatedAt: serverNow, version: existing.version + 1 })
+            .where(eq(chapters.id, id));
+          await db
+            .update(notes)
+            .set({
+              title: "",
+              contentText: "",
+              contentJson: { type: "doc", content: [] },
+              deletedAt: purgedDate,
+              updatedAt: serverNow,
+            })
+            .where(eq(notes.chapterId, id));
+        }
+        appliedCount += 1;
+        continue;
+      }
+
+      if (change.entity === "notes") {
+        const id = String(p.id ?? change.entityId);
+        const existing = (await db.select().from(notes).where(eq(notes.id, id)).limit(1))[0];
+        if (existing) {
+          await db
+            .update(notes)
+            .set({
+              title: "",
+              contentText: "",
+              contentJson: { type: "doc", content: [] },
+              deletedAt: purgedDate,
+              updatedAt: serverNow,
+              version: existing.version + 1,
+            })
+            .where(eq(notes.id, id));
+        }
+        appliedCount += 1;
+        continue;
+      }
+    }
 
     if (change.entity === "semesters") {
       const id = String(p.id ?? change.entityId);
